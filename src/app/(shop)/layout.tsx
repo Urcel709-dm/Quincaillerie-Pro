@@ -1,13 +1,18 @@
 import { AppShell } from '@/components/app-shell';
-import { PERMISSIONS } from '@/lib/permissions';
+import { permissionsOf } from '@/lib/access';
+import { ROLE_LABELS } from '@/lib/permissions';
+import { requireShopAccess } from '@/services/session';
 
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
-  // Aperçu : tant que l'authentification n'existe pas, tous les écrans sont
-  // listés. Aucune donnée n'est lue. En phase 3, les droits viendront de la base.
+// Chaque écran de l'entreprise passe ici : sans compte actif rattaché à une
+// entreprise, la personne est renvoyée ailleurs avant tout affichage.
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const { access, organization } = await requireShopAccess();
   return (
     <AppShell
-      granted={new Set(PERMISSIONS)}
-      notice="Aperçu de la structure : la connexion et les données arrivent à partir de la phase 2."
+      granted={permissionsOf(organization)}
+      platformAdmin={access.platform_admin}
+      user={{ name: access.user.full_name, role: ROLE_LABELS[organization.role], organization: organization.name }}
+      notice={organization.status === 'suspended' ? 'Entreprise suspendue : consultation seule.' : undefined}
     >
       {children}
     </AppShell>

@@ -71,10 +71,12 @@ export async function createDatabase() {
     return (await db.query(sql, params)).rows;
   }
 
-  async function createUser(email, fullName) {
+  /** Nouveau compte, comme à l'inscription : en attente, sauf invitation ou `active`. */
+  async function createUser(email, fullName, { active = false, metadata = {} } = {}) {
     const id = randomUUID();
     await admin(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
-      [id, email, JSON.stringify({ full_name: fullName })]);
+      [id, email, JSON.stringify({ full_name: fullName, ...metadata })]);
+    if (active) await admin(`update profiles set status = 'active' where id = $1`, [id]);
     return id;
   }
 
@@ -85,8 +87,10 @@ const isUuidArray = (a) => Array.isArray(a) && a.every((x) => typeof x === 'stri
 
 /** Une quincaillerie complète : 2 boutiques, 1 employé par rôle, 2 produits. */
 export async function seedShop(h, prefix = 'a') {
-  const owner = await h.createUser(`${prefix}-owner@test.cd`, 'Patron');
-  const org = await h.rpc(owner, 'create_organization', `Quincaillerie ${prefix}`, 'Centre', `${prefix}C1`);
+  const owner = await h.createUser(`${prefix}-owner@test.cd`, 'Patron', { active: true });
+  // Une entreprise naît de la validation d'une inscription.
+  const [{ org }] = await h.admin(
+    `select app.create_organization($1, $2, 'Centre', $3) as org`, [owner, `Quincaillerie ${prefix}`, `${prefix}C1`]);
   const O = org.organization_id;
   const B = org.branch_id;
   const [{ id: B2 }] = await h.as(owner,
@@ -96,8 +100,9 @@ export async function seedShop(h, prefix = 'a') {
   const staff = {};
   for (const role of ['manager', 'cashier', 'seller']) {
     const email = `${prefix}-${role}@test.cd`;
-    staff[role] = await h.createUser(email, role);
+    // L'invitation précède l'inscription : le compte est actif d'emblée.
     const invite = await h.rpc(owner, 'invite_member', O, email, role, [B]);
+    staff[role] = await h.createUser(email, role);
     await h.rpc(staff[role], 'accept_invitation', invite.token);
   }
 

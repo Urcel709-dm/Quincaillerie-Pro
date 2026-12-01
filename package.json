@@ -16,6 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "node --test \"tests/db/*.test.mjs\"",
+    "db:bundle": "node scripts/bundle-sql.mjs",
+    "check:supabase": "node scripts/check-supabase.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build"
   },

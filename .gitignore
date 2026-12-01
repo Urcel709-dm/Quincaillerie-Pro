@@ -3,6 +3,7 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 coverage/
+supabase/bundle.sql
 .vercel/
 .env
 .env.*

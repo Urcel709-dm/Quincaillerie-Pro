@@ -23,6 +23,8 @@ nécessaire en phase 1. À partir de la phase 2, copier `.env.example` en
 | `npm run build`, `npm start` | version de production |
 | `npm run check` | tout, dans l'ordre de l'intégration continue |
 | `npm run icons` | refait les icônes à partir du logo |
+| `npm run db:bundle` | réunit les migrations en `supabase/bundle.sql` pour l'éditeur SQL (`-- 0010` : à partir de la 0010) |
+| `npm run check:supabase` | contrôle le projet Supabase avec la clé publique, en lecture seule |
 
 ## 6.2 Organisation
 
@@ -57,6 +59,8 @@ devise. La base recalcule tout.
 ESLint) ; `useAction` et `<Button pending>` pour toute action
 ([7.5](07-application-installable.md)).
 
+**Formulaires.** Action serveur dans `src/services` (validation Zod puis appel), état rendu par `useActionState`, `SubmitButton` pour l'attente, valeurs non secrètes remises après une erreur. Un fichier `'use server'` n'exporte que des actions.
+
 **Droits.** Masquer un lien n'est pas une protection. Toute règle d'accès
 s'écrit dans la base, avec un test dans `tests/db/securite.test.mjs`.
 
@@ -65,7 +69,7 @@ s'écrit dans la base, avec un test dans `tests/db/securite.test.mjs`.
 **Interface.** Téléphone d'abord, cibles tactiles de 44 px, champs avec libellé,
 états de chargement et d'erreur explicites, thèmes clair et sombre.
 
-**Secrets.** Rien dans Git hors `.env.example`. Seules les variables
+**Secrets.** Rien dans Git hors `.env.example` (le projet Supabase est dans `.env.local`). Seules les variables
 `NEXT_PUBLIC_*` vont au navigateur ; l'application refuse une clé secrète à la
 place de la clé publique.
 

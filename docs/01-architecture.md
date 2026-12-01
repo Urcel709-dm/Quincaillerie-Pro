@@ -89,7 +89,7 @@ centimes entiers (`bigint`), et la base recalcule de toute façon.
 | --- | --- | --- |
 | 1 | Clés étrangères composées `(organization_id, …)` | Relier l'objet d'une entreprise à celui d'une autre |
 | 2 | Droits SQL (`GRANT`) | Écrire directement dans ventes, paiements, stock, caisse ; supprimer |
-| 3 | Row Level Security sur les 48 tables | Lire ou écrire hors de son entreprise, de ses boutiques, de ses permissions |
+| 3 | Row Level Security sur les 49 tables | Lire ou écrire hors de son entreprise, de ses boutiques, de ses permissions |
 | 4 | Contrôle de permission dans chaque fonction | Effectuer une action interdite par appel direct |
 
 Compléments : journaux en ajout seul (même pour un administrateur de la base),

@@ -2,11 +2,11 @@
 
 Le schéma exécutable fait foi : [`supabase/migrations`](../supabase/migrations).
 
-## 2.1 Les tables (48)
+## 2.1 Les tables (49)
 
 | Domaine | Tables | Écriture |
 | --- | --- | --- |
-| Identité | `profiles`, `platform_admins` | profil par son titulaire |
+| Identité | `profiles`, `platform_admins`, `registration_requests` | profil par son titulaire ; demandes par fonctions |
 | Entreprise | `organizations`, `branches`, `app_settings`, `subscriptions` | directe, sous permission |
 | Accès | `organization_members`, `member_branches`, `permissions`, `default_role_permissions`, `role_permissions`, `invitations` | fonctions |
 | Catalogue | `categories`, `products`, `product_units`, `product_costs` | directe, sous permission |
@@ -128,7 +128,8 @@ Appel : `supabase.rpc('nom', …)`. Les fonctions `p jsonb` reçoivent un objet.
 
 | Fonction | Objet principal | Idempotence |
 | --- | --- | --- |
-| `create_organization` | nom, première boutique | — |
+| `platform_pending_registrations`, `platform_review_registration` | validation d'une inscription : crée l'entreprise | état |
+| `my_access` | profil, droits et boutiques de la personne connectée | lecture |
 | `invite_member`, `accept_invitation`, `update_member`, `set_role_permission` | accès | jeton à usage unique |
 | `register_device`, `revoke_device` | appareils | par identifiant |
 | `create_sale` | `branch_id, sale_id, currency, items[], payments[], discount, customer_id, due_date` | clé |
