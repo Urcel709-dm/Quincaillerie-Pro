@@ -1,0 +1,177 @@
+// Gabarit commun des documents A4 : en-tête de l'entreprise, tableaux, totaux et
+// numérotation des pages. Chaque état de sortie ne décrit que son contenu.
+
+import { jsPDF } from 'jspdf';
+import { autoTable } from 'jspdf-autotable';
+
+export type PdfCompany = {
+  name: string;
+  legalName?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  rccm?: string | null;
+  nationalId?: string | null;
+  taxNumber?: string | null;
+};
+
+export type PdfColumn = { header: string; align?: 'left' | 'right' };
+
+export type PdfSection = {
+  heading?: string;
+  columns: PdfColumn[];
+  rows: string[][];
+  /** Lignes de total, en gras sous le tableau. */
+  totals?: string[][];
+  /** Texte affiché quand il n'y a aucune ligne. */
+  empty?: string;
+};
+
+export type PdfSpec = {
+  title: string;
+  company: PdfCompany;
+  branch?: string | null;
+  /** Informations du document : numéro, période, client… */
+  meta?: [label: string, value: string][];
+  /** Mention bien visible : exemple, annulée, réimpression. */
+  banner?: string;
+  sections: PdfSection[];
+  notes?: string[];
+  landscape?: boolean;
+  generatedAt: Date;
+  timeZone?: string;
+};
+
+const MARGIN = 14;
+const STEEL: [number, number, number] = [31, 58, 82];
+
+const SPECIAL: Record<string, string> = {
+  '’': "'", '‘': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...', 'œ': 'oe', 'Œ': 'OE',
+  '\u202f': '\u00a0', '€': 'EUR', 'ɛ': 'e', 'ɔ': 'o',
+};
+
+/**
+ * Texte sûr pour les polices standard du PDF (Europe de l'Ouest). Les espaces
+ * insécables sont gardés : un montant ne doit pas être coupé.
+ */
+export function pdfText(value: string): string {
+  return Array.from(value.normalize('NFC'), (char) => {
+    const mapped = SPECIAL[char];
+    if (mapped !== undefined) return mapped;
+    const code = char.codePointAt(0) ?? 0;
+    if (char === '\n') return ' ';
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || (code >= 0x200b && code <= 0x202e)) return '';
+    if (code <= 0xff) return char;
+    if (/\p{M}/u.test(char)) return ''; // accent isolé que la police ne sait pas poser
+    const plain = char.normalize('NFD').replace(/\p{M}/gu, '');
+    return /^[\x20-\x7e]+$/.test(plain) ? plain : '?';
+  }).join('');
+}
+
+const lastTableEnd = (doc: jsPDF) => (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY;
+
+export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: spec.landscape ? 'landscape' : 'portrait', compress });
+  const width = doc.internal.pageSize.getWidth();
+  const height = doc.internal.pageSize.getHeight();
+  const right = width - MARGIN;
+  doc.setProperties({ title: pdfText(spec.title), creator: 'Quincaillerie Pro' });
+
+  const write = (text: string, x: number, y: number, size: number, bold = false, align: 'left' | 'right' = 'left') => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size);
+    doc.text(pdfText(text), x, y, { align });
+  };
+
+  // En-tête : entreprise à gauche, titre et informations à droite.
+  const half = (width - 2 * MARGIN) / 2 - 4;
+  let left = MARGIN + 4;
+  const block = (text: string | null | undefined, size = 9, bold = false) => {
+    if (!text) return;
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size);
+    for (const line of doc.splitTextToSize(pdfText(text), half) as string[]) {
+      doc.text(line, MARGIN, left);
+      left += size * 0.45;
+    }
+  };
+  const { company } = spec;
+  block(company.name, 14, true);
+  if (company.legalName !== company.name) block(company.legalName);
+  block(spec.branch);
+  block(company.address);
+  block(company.phone ? `Tél. ${company.phone}` : null);
+  block([company.rccm && `RCCM ${company.rccm}`, company.nationalId && `Id. Nat. ${company.nationalId}`,
+    company.taxNumber && `N° Impôt ${company.taxNumber}`].filter(Boolean).join('  '));
+
+  let top = MARGIN + 5;
+  doc.setTextColor(...STEEL);
+  write(spec.title, right, top, 15, true, 'right');
+  doc.setTextColor(0);
+  top += 7;
+  for (const [label, value] of spec.meta ?? []) {
+    doc.setFont('helvetica', 'normal').setFontSize(9);
+    for (const line of doc.splitTextToSize(pdfText(`${label} : ${value}`), half) as string[]) {
+      doc.text(line, right, top, { align: 'right' });
+      top += 4.2;
+    }
+  }
+
+  let y = Math.max(left, top) + 3;
+  if (spec.banner) {
+    doc.setTextColor(168, 50, 42);
+    write(`*** ${spec.banner} ***`, MARGIN, y + 2, 12, true);
+    doc.setTextColor(0);
+    y += 8;
+  }
+
+  for (const section of spec.sections) {
+    if (section.heading) {
+      if (y > height - 40) {
+        doc.addPage();
+        y = MARGIN + 4;
+      }
+      write(section.heading, MARGIN, y + 3, 11, true);
+      y += 6;
+    }
+    const align = (cells: string[]) =>
+      cells.map((cell, i) => ({ content: pdfText(cell), styles: { halign: section.columns[i]?.align ?? 'left' } as const }));
+    autoTable(doc, {
+      startY: y,
+      margin: { left: MARGIN, right: MARGIN, bottom: 16 },
+      head: [align(section.columns.map((c) => c.header))],
+      body: section.rows.length > 0
+        ? section.rows.map(align)
+        : [[{ content: pdfText(section.empty ?? 'Aucune ligne pour cette période.'), colSpan: section.columns.length }]],
+      foot: section.totals?.map(align),
+      showFoot: 'lastPage',
+      theme: 'grid',
+      rowPageBreak: 'avoid',
+      styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, lineColor: [211, 219, 227], textColor: [23, 34, 45] },
+      headStyles: { fillColor: STEEL, textColor: 255, fontStyle: 'bold' },
+      footStyles: { fillColor: [233, 237, 242], textColor: [23, 34, 45], fontStyle: 'bold' },
+    });
+    y = (lastTableEnd(doc) ?? y) + 6;
+  }
+
+  for (const note of spec.notes ?? []) {
+    doc.setFont('helvetica', 'normal').setFontSize(9);
+    for (const line of doc.splitTextToSize(pdfText(note), width - 2 * MARGIN) as string[]) {
+      if (y > height - 18) {
+        doc.addPage();
+        y = MARGIN + 4;
+      }
+      doc.text(line, MARGIN, y);
+      y += 4.5;
+    }
+  }
+
+  const stamp = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: spec.timeZone })
+    .format(spec.generatedAt);
+  const pages = doc.getNumberOfPages();
+  for (let page = 1; page <= pages; page++) {
+    doc.setPage(page);
+    doc.setTextColor(110);
+    write(`Édité le ${stamp}`, MARGIN, height - 8, 8);
+    write(`Page ${page} sur ${pages}`, right, height - 8, 8, false, 'right');
+    doc.setTextColor(0);
+  }
+  return doc;
+}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { InlineScript } from '@/components/inline-script';
+import { InstallBanner } from '@/components/install-banner';
 import { PwaRegister } from '@/components/pwa-register';
 import { BOOT_SCRIPT } from '@/lib/boot-script';
 import './globals.css';
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh">
         {children}
+        <InstallBanner />
         <PwaRegister />
       </body>
     </html>

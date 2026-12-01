@@ -1,6 +1,6 @@
-import { Banknote, Boxes, Download, LayoutDashboard, Menu, Package, Receipt, ShoppingCart } from 'lucide-react';
-import { AppLink } from '@/components/app-link';
+import { Banknote, Boxes, LayoutDashboard, Menu, Package, Receipt, ShoppingCart } from 'lucide-react';
 import { Brand } from '@/components/brand';
+import { InstallButton } from '@/components/install-button';
 import { NavLink } from '@/components/nav-link';
 import { ScreenList } from '@/components/screen-list';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -38,13 +38,7 @@ export function AppShell({
           <ScreenList screens={visibleScreens(granted)} />
         </nav>
         <div className="space-y-2 border-t border-current/20 p-3">
-          <AppLink
-            href="/installer"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Download aria-hidden className="size-4" />
-            Installer l’application
-          </AppLink>
+          <InstallButton variant="ghost" size="sm" className="w-full justify-start hover:bg-black/10" />
           <ThemeToggle className="ml-3" />
         </div>
       </div>

@@ -1,6 +1,6 @@
-import { Download } from 'lucide-react';
 import { AppLink } from '@/components/app-link';
 import { Brand } from '@/components/brand';
+import { InstallButton } from '@/components/install-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 
@@ -22,12 +22,7 @@ export default function HomePage() {
         <Button asChild size="lg">
           <AppLink href="/login">Se connecter</AppLink>
         </Button>
-        <Button asChild size="lg" variant="outline">
-          <AppLink href="/installer">
-            <Download aria-hidden className="size-5" />
-            Installer l’application
-          </AppLink>
-        </Button>
+        <InstallButton size="lg" variant="outline" />
         <Button asChild size="lg" variant="ghost">
           <AppLink href="/dashboard">Parcourir les écrans prévus</AppLink>
         </Button>

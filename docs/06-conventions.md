@@ -96,5 +96,4 @@ dépendances.
 | ESLint | 9, annoncé en fin de support : passer à la 10 quand les extensions de `eslint-config-next` la déclareront |
 | Vitest | 5.1 |
 
-`sharp` fabrique les icônes. Dexie (phase 11) et les bibliothèques PDF et Excel (phases 7 et 10) seront
-installées au moment voulu.
+`sharp` fabrique les icônes ; `jspdf` et `jspdf-autotable` les documents PDF. Dexie (phase 11) et la bibliothèque Excel (phase 10) seront installées au moment voulu.

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from '@/app/manifest';
 import { BOOT_SCRIPT, INSTALL_PROMPT_KEY } from '@/lib/boot-script';
-import { chromeVersion, detectPlatform } from '@/lib/pwa/platform';
+import { bannerView, REMIND_AFTER_MS, type BannerInput } from '@/lib/pwa/banner';
+import { chromeIntentUrl, chromeVersion, detectPlatform, isInAppBrowser } from '@/lib/pwa/platform';
 import { parseTheme, THEME_KEY } from '@/lib/theme';
 
 const file = (path: string) => new URL(`../../public${path}`, import.meta.url);
@@ -43,6 +44,51 @@ describe('application installable', () => {
     expect(detectPlatform(windows)).toBe('desktop');
     expect(chromeVersion(android)).toBe(120);
     expect(chromeVersion(iphone)).toBeNull();
+  });
+});
+
+describe('proposition d’installation', () => {
+  const first: BannerInput = {
+    state: 'manual', platform: 'android', inApp: false, dismissedAt: null,
+    now: 1_000_000_000_000, requested: false, waitedTooLong: false,
+  };
+  const view = (change: Partial<BannerInput> = {}) => bannerView({ ...first, ...change });
+
+  it('s’affiche dès la première ouverture, sur chaque appareil', () => {
+    expect(view()).toBe('waiting');
+    expect(view({ platform: 'desktop' })).toBe('waiting');
+    expect(view({ platform: 'ios' })).toBe('ios');
+    expect(view({ platform: 'mac-safari' })).toBe('mac');
+    expect(view({ platform: 'other' })).toBe('unsupported');
+    expect(view({ inApp: true })).toBe('in-app');
+  });
+
+  it('propose le bouton dès que le navigateur l’autorise', () => {
+    expect(view({ state: 'ready' })).toBe('ready');
+    expect(view({ state: 'ready', waitedTooLong: true })).toBe('ready');
+    expect(view({ waitedTooLong: true })).toBe('blocked');
+  });
+
+  it('disparaît une fois l’application installée', () => {
+    expect(view({ state: 'installed', requested: true })).toBe('hidden');
+    expect(view({ state: 'just-installed' })).toBe('done');
+  });
+
+  it('se tait après « Plus tard », revient le lendemain ou à la demande', () => {
+    const dismissedAt = first.now - 1000;
+    expect(view({ dismissedAt })).toBe('hidden');
+    expect(view({ dismissedAt, state: 'ready' })).toBe('hidden');
+    expect(view({ dismissedAt, requested: true })).toBe('waiting');
+    expect(view({ dismissedAt: first.now - REMIND_AFTER_MS - 1 })).toBe('waiting');
+  });
+
+  it('reconnaît les navigateurs intégrés et sait rouvrir Chrome', () => {
+    expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 12; wv) AppleWebKit/537.36 Chrome/120 Mobile')).toBe(true);
+    expect(isInAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 300')).toBe(true);
+    expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 11; V2) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36')).toBe(false);
+    expect(detectPlatform('Mozilla/5.0 (Android 13; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0')).toBe('other');
+    expect(chromeIntentUrl('https://exemple.cd/pos?a=1'))
+      .toBe('intent://exemple.cd/pos?a=1#Intent;scheme=https;package=com.android.chrome;end');
   });
 });
 

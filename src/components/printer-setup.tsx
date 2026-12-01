@@ -2,6 +2,7 @@
 
 import { Printer } from 'lucide-react';
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { PdfActions } from '@/components/pdf-actions';
 import { PrintTicket } from '@/components/print-ticket';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -175,6 +176,11 @@ export function PrinterSetup() {
             {preview}
           </pre>
         </div>
+        <PdfActions
+          title="Ticket de test"
+          fileName={`ticket-de-test-${profile.width}mm.pdf`}
+          build={async () => (await import('@/lib/pdf/ticket')).ticketPdf(SAMPLE_RECEIPT, profile.width, BANNER)}
+        />
       </div>
       <PrintTicket text={preview} />
     </div>

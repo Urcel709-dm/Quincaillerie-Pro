@@ -32,6 +32,19 @@ export function parseRate(input: string): Rate | null {
   return rate !== null && rate > 0n ? rate : null;
 }
 
+/**
+ * Montant lu dans la base : nombre ou texte décimal, éventuellement négatif.
+ * Au-delà de deux décimales, arrondi comme round() de PostgreSQL.
+ */
+export function fromDatabase(value: number | string): Minor {
+  const text = typeof value === 'number' ? value.toFixed(2) : value.trim();
+  const match = /^(-?)(\d+)(?:\.(\d*))?$/.exec(text);
+  if (!match) throw new RangeError(`Montant illisible : ${text}`);
+  const [, sign = '', whole = '', fraction = ''] = match;
+  const cents = BigInt(whole + fraction.slice(0, 2).padEnd(2, '0')) + (Number(fraction[2] ?? 0) >= 5 ? 1n : 0n);
+  return sign ? -cents : cents;
+}
+
 /** Écriture attendue par la base : « -1250.50 ». */
 export function toDecimalString(amount: Minor): string {
   const absolute = amount < 0n ? -amount : amount;
@@ -42,10 +55,10 @@ export function toDecimalString(amount: Minor): string {
 /** « 1 245 000 FC », « 310,00 $ ». Les centimes de franc ne s'affichent que s'ils existent. */
 export function formatMoney(amount: Minor, currency: Currency): string {
   const [signed = '0', cents = '00'] = toDecimalString(amount).split('.');
-  const grouped = signed.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const grouped = signed.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   const showCents = currency === 'USD' || cents !== '00';
   const symbol = currency === 'USD' ? '$' : 'FC';
-  return `${grouped}${showCents ? `,${cents}` : ''} ${symbol}`;
+  return `${grouped}${showCents ? `,${cents}` : ''}\u00a0${symbol}`;
 }
 
 // Division arrondie au plus proche, la demie s'éloignant de zéro (comme

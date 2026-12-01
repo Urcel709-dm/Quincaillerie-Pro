@@ -15,7 +15,8 @@ avec impression thermique et travail hors connexion.
 | Projet Next.js, conventions, vérifications | en place |
 | Écrans | **réservés**, sans données ni connexion |
 | Mode clair et sombre, indicateurs de chargement | en place |
-| Application installable avec logo | prête ; **demande une mise en ligne** pour les téléphones |
+| Application installable avec logo, proposée dès la première ouverture | prête ; **demande une mise en ligne** pour les téléphones |
+| Enregistrement de tous les états de sortie en PDF | en place (exemples avec données fictives) |
 | Impression sur POS Android | ticket de test prêt ; **jamais essayée sur un appareil** |
 | Projet Supabase en ligne | **pas créé** |
 | Intégration continue sur GitHub | réussie le 1er décembre 2026 (commit `3ec3e28`) |
@@ -39,7 +40,7 @@ Tout vérifier : `npm run check`.
 4. [Impression et documents](docs/04-impression.md)
 5. [Décisions, tests et phasage](docs/05-plan-et-decisions.md)
 6. [Environnement et conventions](docs/06-conventions.md)
-7. [Application installable, apparence et chargements](docs/07-application-installable.md)
+7. [Application installable, apparence, chargements et PDF](docs/07-application-installable.md)
 8. [Maquettes](docs/maquettes.html) — à ouvrir dans un navigateur
 
 ## Base de données

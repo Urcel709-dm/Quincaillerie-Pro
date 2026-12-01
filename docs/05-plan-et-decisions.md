@@ -94,8 +94,9 @@ d'idempotence, fonctions communes en ligne et hors ligne. Les écrans devront d�
 la phase 6 passer par la couche `services`, jamais appeler Supabase directement.
 
 **Avancé à la demande, le 1er décembre 2026 :** une partie de la phase 7
-(ticket, commandes d'impression, page de test) et de la phase 11 (application
-installable). Ces deux phases restent à terminer.
+(ticket, commandes d'impression, page de test, factures et reçus en PDF), de la
+phase 10 (tous les états en PDF ; l'export Excel reste à faire) et de la phase 11
+(application installable). Ces phases restent à terminer.
 
 La phase 6 ouvre et clôture la caisse avant la phase 9 : une vente en espèces
 exige une session ouverte.

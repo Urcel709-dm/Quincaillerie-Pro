@@ -73,8 +73,9 @@ monnaie par devise · taux utilisé · reste à payer · pied de page.
 
 À ajouter en phase 7 : échéance du crédit, mentions fiscales, logo sur le ticket.
 
-## 4.6 A4, partage et exports (phase 7 et 10)
+## 4.6 A4, partage et exports
 
-- Facture A4 en PDF, produite à partir de la copie figée.
-- Partage par la feuille de partage du téléphone, sinon téléchargement.
-- Rapports : PDF, Excel et impression, une colonne ou une section par devise.
+- Facture A4 et reçu 58 ou 80 mm en PDF, produits à partir de la copie figée :
+  **en place**, avec tous les autres états de sortie ([7.6](07-application-installable.md)).
+- Partage par la feuille de partage de l'appareil, sinon téléchargement.
+- Excel : phase 10.
