@@ -24,7 +24,7 @@ describe('pages et navigation', () => {
 
   it('n’affiche que les liens autorisés', () => {
     expect(hrefs([])).toEqual([]);
-    expect(hrefs(['sales.create'])).toEqual(['/pos', '/sync']);
+    expect(hrefs(['sales.create'])).toEqual(['/pos', '/printer', '/sync']);
     expect(hrefs(['exchange_rates.manage'])).toEqual(['/settings']);
   });
 

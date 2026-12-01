@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
@@ -28,9 +28,9 @@ export default function RegisterPage() {
       </Card>
       <p className="text-sm">
         Déjà inscrit ?{' '}
-        <Link href="/login" className="font-semibold underline">
+        <AppLink href="/login" className="font-semibold underline">
           Se connecter
-        </Link>
+        </AppLink>
       </p>
     </>
   );

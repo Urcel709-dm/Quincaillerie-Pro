@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AppLink } from '@/components/app-link';
 import { cn } from '@/lib/utils';
 
 /** Lien de navigation qui signale la page courante. */
@@ -18,8 +18,8 @@ export function NavLink({
 }) {
   const active = usePathname() === href;
   return (
-    <Link href={href} aria-current={active ? 'page' : undefined} className={cn(className, active && activeClassName)}>
+    <AppLink href={href} aria-current={active ? 'page' : undefined} className={cn(className, active && activeClassName)}>
       {children}
-    </Link>
+    </AppLink>
   );
 }

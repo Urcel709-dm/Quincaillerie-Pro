@@ -22,6 +22,7 @@ nécessaire en phase 1. À partir de la phase 2, copier `.env.example` en
 | `npm run test:db` | règles, droits et transactions de la base |
 | `npm run build`, `npm start` | version de production |
 | `npm run check` | tout, dans l'ordre de l'intégration continue |
+| `npm run icons` | refait les icônes à partir du logo |
 
 ## 6.2 Organisation
 
@@ -51,6 +52,10 @@ devise. La base recalcule tout.
 
 **Données.** Les écrans appellent un service ; ils n'importent pas Supabase
 (refusé par ESLint).
+
+**Liens et chargements.** `AppLink` à la place de `next/link` (refusé par
+ESLint) ; `useAction` et `<Button pending>` pour toute action
+([7.5](07-application-installable.md)).
 
 **Droits.** Masquer un lien n'est pas une protection. Toute règle d'accès
 s'écrit dans la base, avec un test dans `tests/db/securite.test.mjs`.
@@ -91,5 +96,5 @@ dépendances.
 | ESLint | 9, annoncé en fin de support : passer à la 10 quand les extensions de `eslint-config-next` la déclareront |
 | Vitest | 5.1 |
 
-Dexie (phase 11) et les bibliothèques PDF et Excel (phases 7 et 10) seront
+`sharp` fabrique les icônes. Dexie (phase 11) et les bibliothèques PDF et Excel (phases 7 et 10) seront
 installées au moment voulu.

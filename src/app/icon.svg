@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1f3a52"/>
-  <text x="32" y="43" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="800" fill="#ff9330">QP</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1f3a52"/>
+  <g transform="translate(0 0) scale(1)">
+  <path fill="#ff8c1a" fill-rule="evenodd" d="M416 250 336 388.6H176L96 250l80-138.6h160Z M256 176a74 74 0 1 0 0 148 74 74 0 1 0 0-148Z"/>
+  <path stroke="#1f3a52" stroke-width="86" stroke-linecap="round" d="M300 294 396 390"/>
+  <path stroke="#ffffff" stroke-width="52" stroke-linecap="round" d="M300 294 396 390"/>
+  </g>
 </svg>

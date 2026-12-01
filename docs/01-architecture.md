@@ -177,6 +177,8 @@ détaillées. Il est désigné uniquement depuis l'éditeur SQL.
 | `/cash-register` | Caisse | `cash.operate` |
 | `/reports` | Rapports | `reports.view` |
 | `/sync` | File d'attente et conflits *(ajout)* | `sales.create` |
+| `/printer` | Réglages d'impression de l'appareil *(ajout)* | `sales.create` |
+| `/installer` | Installer l'application *(ajout)* | — |
 | `/branches` | Boutiques | `branches.manage` |
 | `/employees` | Employés | `members.manage` |
 | `/settings` | Paramètres, taux, appareils | `settings.manage` ou `exchange_rates.manage` |

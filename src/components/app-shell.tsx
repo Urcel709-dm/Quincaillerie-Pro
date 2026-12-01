@@ -1,6 +1,9 @@
-import { Banknote, Boxes, LayoutDashboard, Menu, Package, Receipt, ShoppingCart } from 'lucide-react';
+import { Banknote, Boxes, Download, LayoutDashboard, Menu, Package, Receipt, ShoppingCart } from 'lucide-react';
+import { AppLink } from '@/components/app-link';
+import { Brand } from '@/components/brand';
 import { NavLink } from '@/components/nav-link';
 import { ScreenList } from '@/components/screen-list';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { mobileShortcuts, visibleScreens, type ScreenHref } from '@/lib/navigation';
 import type { Permission } from '@/lib/permissions';
 
@@ -29,17 +32,27 @@ export function AppShell({
 }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <nav
-        aria-label="Navigation principale"
-        className="sticky top-0 hidden h-dvh overflow-y-auto bg-sidebar p-3 text-sidebar-foreground md:block"
-      >
-        <p className="px-3 py-2 text-base font-bold">Quincaillerie Pro</p>
-        <ScreenList screens={visibleScreens(granted)} />
-      </nav>
+      <div className="sticky top-0 hidden h-dvh flex-col bg-sidebar text-sidebar-foreground md:flex">
+        <Brand className="px-5 pt-4 pb-2 text-base" />
+        <nav aria-label="Navigation principale" className="min-h-0 flex-1 overflow-y-auto p-3">
+          <ScreenList screens={visibleScreens(granted)} />
+        </nav>
+        <div className="space-y-2 border-t border-current/20 p-3">
+          <AppLink
+            href="/installer"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Download aria-hidden className="size-4" />
+            Installer l’application
+          </AppLink>
+          <ThemeToggle className="ml-3" />
+        </div>
+      </div>
 
       <div className="min-w-0 pb-20 md:pb-0">
-        <header className="bg-sidebar px-4 py-3 font-bold text-sidebar-foreground md:hidden">
-          Quincaillerie Pro
+        <header className="flex items-center justify-between gap-2 bg-sidebar px-4 py-2 text-sidebar-foreground md:hidden">
+          <Brand size={28} />
+          <ThemeToggle />
         </header>
         {notice ? <div className="bg-warning-muted px-4 py-2 text-sm text-warning">{notice}</div> : null}
         <main className="mx-auto max-w-5xl p-4 md:p-8">{children}</main>

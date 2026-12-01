@@ -24,6 +24,8 @@ export default defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          // Convention : un lien montre que la page se charge.
+          paths: [{ name: 'next/link', message: 'Utiliser AppLink de @/components/app-link.' }],
           patterns: [
             {
               group: ['@/lib/supabase/*', '@supabase/*'],
@@ -33,5 +35,9 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['src/components/app-link.tsx'],
+    rules: { 'no-restricted-imports': 'off' },
   },
 ]);

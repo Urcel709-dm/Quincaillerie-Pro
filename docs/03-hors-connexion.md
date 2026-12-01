@@ -105,6 +105,10 @@ l'arbitrage rattache à la caisse ouverte.
 
 ## 3.8 PWA
 
+Déjà en place : manifeste, logo et page « Pas de connexion »
+([7](07-application-installable.md)). Le reste de cette section décrit la
+phase 11.
+
 - Coquille de l'application et polices mises en cache à l'installation ; mises à
   jour proposées, jamais imposées au milieu d'une vente.
 - Les réponses de l'API ne sont pas mises en cache par le Service Worker : les

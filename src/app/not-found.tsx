@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 
 export default function NotFound() {
@@ -7,7 +7,7 @@ export default function NotFound() {
       <h1 className="text-2xl font-bold">Page introuvable</h1>
       <p className="text-muted-foreground">Cette adresse ne correspond à aucun écran.</p>
       <Button asChild>
-        <Link href="/">Retour à l’accueil</Link>
+        <AppLink href="/">Retour à l’accueil</AppLink>
       </Button>
     </main>
   );

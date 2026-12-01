@@ -5,15 +5,15 @@
 Les sept premières viennent du cahier des charges (§12). La colonne « retenu »
 est la proposition sur laquelle la conception est bâtie.
 
-**Validées le 1er décembre 2026 : les décisions 2, 6, 8 et 11.** Les autres
+**Validées le 1er décembre 2026 : les décisions 2, 3, 6, 8 et 11.** Les autres
 restent à confirmer.
 
 | # | Sujet | Retenu | Si vous choisissez autrement |
 | --- | --- | --- | --- |
 | 1 | Modèle commercial | Abonnement SaaS, activé à la main au départ | Table `subscriptions` prête ; facturation automatique à ajouter |
 | 2 | Inscription ✅ | **Validation par un administrateur** avant activation | Le schéma actuel permet encore l'inscription libre : **à fermer en phase 2** |
-| 3 | Appareils d'impression | Android d'abord, ordinateur ensuite ; iPhone par impression système | iPhone prioritaire : imprimante compatible AirPrint ou application native |
-| 4 | Modèles d'imprimantes | **Aucune proposition : marque et modèle à fournir** | Bloque la phase 7 |
+| 3 | Appareils d'impression ✅ | **POS Android** ([4](04-impression.md)) ; ailleurs, impression du système | iPhone prioritaire : imprimante compatible AirPrint ou application native |
+| 4 | Modèle du POS | **Marque et modèle à fournir** | Nécessaire pour terminer la phase 7 |
 | 5 | Numérotation et mentions fiscales | Par boutique, `CODE-ANNÉE-000001` | Voir « TVA » ci-dessous |
 | 6 | Stock hors ligne ✅ | Conflit arbitré par un responsable ([3.6](03-hors-connexion.md)) | « Toujours accepter » : plus simple, stock négatif plus fréquent |
 | 7 | Sauvegarde et conservation | Sauvegarde quotidienne, export mensuel hors Supabase, 10 ans d'archivage | Durée légale à confirmer avec un comptable |
@@ -92,6 +92,10 @@ l'ajuster, puis à construire les écrans.
 Le mode hors connexion est déjà prévu : identifiants générés par l'appareil, clés
 d'idempotence, fonctions communes en ligne et hors ligne. Les écrans devront dès
 la phase 6 passer par la couche `services`, jamais appeler Supabase directement.
+
+**Avancé à la demande, le 1er décembre 2026 :** une partie de la phase 7
+(ticket, commandes d'impression, page de test) et de la phase 11 (application
+installable). Ces deux phases restent à terminer.
 
 La phase 6 ouvre et clôture la caisse avant la phase 9 : une vente en espèces
 exige une session ouverte.

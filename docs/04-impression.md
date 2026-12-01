@@ -1,74 +1,80 @@
 # 4. Impression et documents
 
-> Les capacités des navigateurs ci-dessous sont des hypothèses de conception à
-> **vérifier sur les appareils et imprimantes retenus** avant la phase 7.
+**Appareil cible, confirmé le 1er décembre 2026 : un POS Android.** La marque et
+le modèle restent à fournir.
+
+> Rien n'a encore été essayé sur un appareil réel. La page **Imprimante**
+> (`/printer`) sert à cet essai.
 
 ## 4.1 Un seul document, plusieurs sorties
 
 ```
-invoices.snapshot ──► modèle de ticket (largeur en caractères) ─┬─► ESC/POS ──► transport
-                                                                ├─► HTML ─────► impression système
-                  └─► modèle A4 ───────────────────────────────────► PDF ──────► télécharger / partager
+invoices.snapshot ──► mise en page (32 ou 48 colonnes) ─┬─► ESC/POS ──► RawBT ──► imprimante du POS
+                                                        ├─► texte ────► impression du système
+                  └─► modèle A4 (phase 7) ──────────────► PDF ───────► télécharger / partager
 ```
 
-| Format | Largeur imprimable usuelle | Caractères (police A) |
+| Format | Largeur imprimable usuelle | Caractères |
 | --- | --- | --- |
-| 58 mm | environ 48 mm, 384 points | 32 |
-| 80 mm | environ 72 mm, 576 points | 48 |
+| 58 mm | environ 48 mm | 32 |
+| 80 mm | environ 72 mm | 48 |
 | A4 | PDF | — |
 
-## 4.2 Transports, par ordre de mise en œuvre
+## 4.2 En place
 
-| Transport | Android | Windows / macOS | iPhone | Remarque |
-| --- | --- | --- | --- | --- |
-| Impression système (secours universel) | oui | oui | oui | Passe par la boîte d'impression ; exige un pilote ou un service d'impression |
-| Application passerelle (type RawBT) | oui | — | — | Piste la plus probable pour les petites imprimantes Bluetooth « classique » |
-| Web Bluetooth | Chrome | Chrome / Edge | non | Seulement les imprimantes **Bluetooth Low Energy** |
-| Web Serial | à vérifier | Chrome / Edge | non | USB-série ou port Bluetooth jumelé |
-| WebUSB | Chrome | selon le pilote | non | Sous Windows, le pilote installé peut bloquer l'accès |
+| Élément | Fichier |
+| --- | --- |
+| Mise en page du reçu depuis la copie figée de la facture | `src/lib/printer/receipt.ts` |
+| Commandes ESC/POS ; sans accents, CP858 ou UTF-8 | `src/lib/printer/escpos.ts` |
+| Envoi à RawBT | `src/lib/printer/rawbt.ts` |
+| Réglages par appareil | `src/lib/printer/profile.ts` |
+| Page de réglage, aperçu et ticket de test | `/printer` |
 
-Point d'attention majeur : beaucoup d'imprimantes thermiques bon marché
-n'utilisent que le Bluetooth classique, qu'un site web ne peut généralement pas
-atteindre directement. **Choisir les modèles avant de développer.**
-
-## 4.3 Interface du module
+Vérifié par des tests : largeur des lignes, montants jamais tronqués, caractères
+de commande retirés des noms, et impression d'une facture réellement produite par
+la base. Il reste à brancher l'impression sur les ventes (phase 6) :
 
 ```ts
-interface ReceiptPrinter {
-  id: 'system' | 'rawbt' | 'bluetooth' | 'serial' | 'usb';
-  isAvailable(): Promise<boolean>;
-  print(doc: ReceiptDocument, options: PrinterProfile): Promise<void>;
-}
-
-type PrinterProfile = {
-  width: 58 | 80;
-  columns: number;          // 32 / 48, ajustable
-  codePage: number | null;  // null : texte sans accents
-  cut: boolean;             // coupe si l'imprimante la gère
-  feedLines: number;
-};
+printReceipt(receiptSchema.parse(invoice.snapshot), profile, 'RÉIMPRESSION');
 ```
 
-Le profil est réglé **par appareil**, avec un bouton « Imprimer une page de test »
-qui montre accents, largeur, marges et coupe.
+## 4.3 Pourquoi une application passerelle
 
-- Accents : table de caractères Western Europe (type CP858) quand l'imprimante la
-  propose ; sinon translittération (« é » → « e ») pour rester lisible.
-- Une imprimante ne confirme pas toujours le succès : l'écran garde **Réimprimer**
-  à portée, et la vente est validée indépendamment de l'impression.
+Un site web ne peut généralement pas parler à l'imprimante intégrée d'un POS, ni
+à une imprimante en Bluetooth « classique ». L'application Android **RawBT** reçoit
+les commandes d'une page web et les transmet à l'imprimante. Le format d'envoi
+est repris du connecteur RawBT de la bibliothèque `escpos-php`.
 
-## 4.4 Contenu du reçu
+| Voie | Avantage | Limite |
+| --- | --- | --- |
+| RawBT (retenue par défaut sur Android) | ne dépend pas d'une marque | application à installer ; compatibilité avec le POS à vérifier ; conditions de licence à lire |
+| Impression du système | rien à installer si le POS a un service d'impression | boîte de dialogue à valider ; beaucoup de POS n'en ont pas |
+| Petite application Android avec le kit du fabricant | impression directe | à développer pour **ce** modèle ; dernier recours |
 
-En-tête entreprise (nom, adresse, téléphone, identifiants légaux) · boutique ·
-numéro (ou provisoire, avec la mention « en attente de synchronisation ») · date
-· caissier · client · lignes (désignation, quantité × prix, total) · remise ·
-total dans la devise de vente · paiements et monnaie par devise · taux utilisé ·
-solde dû et échéance · pied de page configurable.
+## 4.4 Essai sur le POS
 
-## 4.5 A4, partage et exports
+1. Mettre l'application en ligne (HTTPS) et l'ouvrir dans Chrome sur le POS.
+2. Installer RawBT, y choisir l'imprimante, faire son impression d'essai.
+3. Dans l'application : **Imprimante** → largeur → **Imprimer un ticket de test**.
+4. Vérifier : largeur, accents (changer le réglage si besoin), montants, avance
+   du papier.
+
+Prérequis : Chrome 111 ou plus récent (la page Imprimante avertit si le
+navigateur est trop ancien). L'application ne reçoit aucune confirmation
+d'impression : **Réimprimer** devra rester à portée, et la vente est validée
+indépendamment de l'impression.
+
+## 4.5 Contenu du reçu
+
+Entreprise (nom, adresse, téléphone, identifiants légaux) · boutique · numéro, et
+numéro provisoire s'il y en a un · date · caissier · client · lignes (désignation,
+quantité × prix, remise, total) · total dans la devise de la vente · paiements et
+monnaie par devise · taux utilisé · reste à payer · pied de page.
+
+À ajouter en phase 7 : échéance du crédit, mentions fiscales, logo sur le ticket.
+
+## 4.6 A4, partage et exports (phase 7 et 10)
 
 - Facture A4 en PDF, produite à partir de la copie figée.
-- Partage par la feuille de partage du téléphone (WhatsApp, e-mail…) lorsque le
-  navigateur le permet, sinon téléchargement.
-- Rapports : PDF, Excel (`.xlsx`) et impression, avec une colonne ou une section
-  par devise.
+- Partage par la feuille de partage du téléphone, sinon téléchargement.
+- Rapports : PDF, Excel et impression, une colonne ou une section par devise.

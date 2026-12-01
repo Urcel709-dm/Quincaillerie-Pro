@@ -2,6 +2,7 @@
 
 /* Couleurs des maquettes : bleu acier pour la structure, orange pour l'action. */
 :root {
+  color-scheme: light;
   --background: #eef1f4;
   --foreground: #17222d;
   --card: #ffffff;
@@ -16,11 +17,16 @@
   --warning: #7a4f00;
   --warning-muted: #fdf0d5;
   --destructive: #a8322a;
+  --success: #17714a;
+  --success-muted: #e2f2ea;
   --ring: #c25f00;
 }
 
+/* Mode sombre : les mêmes valeurs dans les deux blocs ci-dessous, l'un pour le
+   réglage de l'appareil, l'autre pour le choix fait avec le bouton. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
     --background: #0f161d;
     --foreground: #e6edf3;
     --card: #18222c;
@@ -35,8 +41,31 @@
     --warning: #e8b657;
     --warning-muted: #33270e;
     --destructive: #ee8a80;
+    --success: #62c597;
+    --success-muted: #123024;
     --ring: #ff9330;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0f161d;
+  --foreground: #e6edf3;
+  --card: #18222c;
+  --muted: #223040;
+  --muted-foreground: #9fb0bf;
+  --border: #2b3946;
+  --input: #647a8f;
+  --primary: #ff9330;
+  --primary-foreground: #1a0e02;
+  --sidebar: #1c344a;
+  --sidebar-foreground: #e3ecf4;
+  --warning: #e8b657;
+  --warning-muted: #33270e;
+  --destructive: #ee8a80;
+  --success: #62c597;
+  --success-muted: #123024;
+  --ring: #ff9330;
 }
 
 @theme inline {
@@ -54,6 +83,8 @@
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
   --color-ring: var(--ring);
 }
 
@@ -66,5 +97,79 @@
     background: var(--background);
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Barre de chargement en haut de l'écran pendant un changement de page. Elle
+   n'apparaît qu'après un court délai, pour ne pas clignoter quand c'est rapide. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  opacity: 0;
+  animation: qp-appear 0s linear 120ms forwards;
+}
+
+.nav-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--primary);
+  animation: qp-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes qp-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qp-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::after {
+    width: 100%;
+    animation: none;
+  }
+}
+
+/* Impression par le système : seul le ticket est imprimé. */
+.print-ticket {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  body > :not(.print-ticket) {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .print-ticket {
+    display: block;
+    margin: 0;
+    padding: 0 1mm;
+    color: #000;
+    /* Un caractère à chasse fixe mesure environ 0,6 em : 32 colonnes tiennent
+       dans 48 mm et 48 colonnes dans 72 mm. */
+    font: 2.45mm/1.3 ui-monospace, 'Droid Sans Mono', 'Courier New', monospace;
+    white-space: pre;
   }
 }

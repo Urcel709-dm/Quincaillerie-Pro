@@ -30,6 +30,8 @@ export const SCREENS = [
     summary: 'Historique des ventes, règlements, retours et annulations.' },
   { href: '/invoices', label: 'Factures', group: 'Vente', anyOf: ['sales.view'], phase: 7,
     summary: 'Aperçu, impression 58 mm, 80 mm et A4, partage.' },
+  { href: '/printer', label: 'Imprimante', group: 'Vente', anyOf: ['sales.create'], phase: 7,
+    summary: 'Réglages d’impression de l’appareil et ticket de test.' },
   { href: '/sync', label: 'Synchronisation', group: 'Vente', anyOf: ['sales.create'], phase: 11,
     summary: 'Opérations en attente, échecs et conflits à arbitrer.' },
 

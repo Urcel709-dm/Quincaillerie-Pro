@@ -1,9 +1,14 @@
 import type { Metadata, Viewport } from 'next';
+import { InlineScript } from '@/components/inline-script';
+import { PwaRegister } from '@/components/pwa-register';
+import { BOOT_SCRIPT } from '@/lib/boot-script';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Quincaillerie Pro', template: '%s · Quincaillerie Pro' },
   description: 'La gestion intelligente de votre quincaillerie.',
+  applicationName: 'Quincaillerie Pro',
+  appleWebApp: { capable: true, title: 'Quincaillerie', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
@@ -12,8 +17,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <body className="min-h-dvh">{children}</body>
+    // data-theme est posé avant l'affichage par le script ci-dessous.
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <InlineScript html={BOOT_SCRIPT} />
+      </head>
+      <body className="min-h-dvh">
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hors connexion · Quincaillerie Pro</title>
+<style>
+:root{color-scheme:light;--fond:#eef1f4;--encre:#17222d;--doux:#526373}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--fond:#0f161d;--encre:#e6edf3;--doux:#9fb0bf}}
+:root[data-theme=dark]{color-scheme:dark;--fond:#0f161d;--encre:#e6edf3;--doux:#9fb0bf}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;text-align:center;background:var(--fond);color:var(--encre);font:16px/1.5 system-ui,sans-serif}
+p{margin:0;max-width:36ch;color:var(--doux)}
+button{margin-top:8px;height:48px;padding:0 24px;border:0;border-radius:10px;background:#e8760c;color:#1a0e02;font:700 16px system-ui,sans-serif}
+</style>
+<script>try{var t=localStorage.getItem('qp-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<img src="/icons/icon-192.png" width="88" height="88" alt="">
+<h1>Pas de connexion</h1>
+<p>Quincaillerie Pro a besoin d'internet pour le moment. Vérifiez le réseau puis réessayez.</p>
+<button type="button" onclick="location.reload()">Réessayer</button>
+<script>addEventListener('online',function(){location.reload()})</script>
+</body>
+</html>
