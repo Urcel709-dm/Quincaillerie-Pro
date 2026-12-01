@@ -15,9 +15,21 @@ export function isConfigured(): boolean {
   }
 }
 
+/** Connecté, mais impossible de lire ses droits : base pas à jour, service en panne… */
+export class AccessUnavailableError extends Error {
+  constructor() {
+    super('Impossible de lire les droits de la personne connectée.');
+    this.name = 'AccessUnavailableError';
+  }
+}
+
 /**
  * Personne connectée et ses droits, lus dans la base (une seule fois par
- * requête). `null` : personne n'est connecté, ou la connexion est impossible.
+ * requête). `null` : personne n'est connecté.
+ *
+ * Si la personne est connectée mais que ses droits sont illisibles, on lève une
+ * erreur au lieu de répondre `null` : sinon elle serait renvoyée vers la
+ * connexion, puis aussitôt vers l'application, en boucle.
  */
 export const getAccess = cache(async (): Promise<Access | null> => {
   if (!isConfigured()) return null;
@@ -25,9 +37,10 @@ export const getAccess = cache(async (): Promise<Access | null> => {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) return null;
   const { data, error } = await supabase.rpc('my_access');
-  if (error || !data) return null;
+  if (error || !data) throw new AccessUnavailableError();
   const parsed = accessSchema.safeParse(data);
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) throw new AccessUnavailableError();
+  return parsed.data;
 });
 
 export type ShopAccess = { access: Access; organization: AccessOrganization };
