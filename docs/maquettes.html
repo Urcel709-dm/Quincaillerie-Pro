@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quincaillerie Pro — Maquettes</title>
+<style>
+:root{
+  --fond:#eef1f4; --carte:#fff; --encre:#17222d; --doux:#5a6b7a; --trait:#d8dfe6;
+  --acier:#1f3a52; --acier-encre:#fff; --signal:#e8760c; --signal-encre:#1a0e02;
+  --ok:#17714a; --ok-fond:#e2f2ea; --alerte:#8a5a00; --alerte-fond:#fdf0d5; --mal:#a8322a; --mal-fond:#fbe5e3;
+}
+@media (prefers-color-scheme:dark){:root{
+  --fond:#0f161d; --carte:#18222c; --encre:#e6edf3; --doux:#97a8b7; --trait:#2b3946;
+  --acier:#274a68; --signal:#ff9330; --ok:#62c597; --ok-fond:#123024; --alerte:#e8b657; --alerte-fond:#33270e; --mal:#ee8a80; --mal-fond:#361917;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fond);color:var(--encre);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 64px}
+main{max-width:1100px;margin:0 auto}
+h1{font-size:28px;letter-spacing:-.01em}
+h2{font-size:19px;margin:44px 0 4px}
+.note{color:var(--doux);max-width:70ch;margin-bottom:16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rangee{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+/* appareils */
+.tel{width:min(360px,100%);background:var(--carte);border:8px solid #0b1117;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;min-height:640px}
+.bureau{background:var(--carte);border:1px solid var(--trait);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:190px 1fr}
+@media (max-width:720px){.bureau{grid-template-columns:1fr}.menu{display:none!important}}
+.barre{background:var(--acier);color:var(--acier-encre);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.barre b{font-size:16px}.barre small{display:block;opacity:.75;font-size:12px}
+.etat{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.etat.ok{background:var(--ok-fond);color:var(--ok)}
+.etat.att{background:var(--alerte-fond);color:var(--alerte)}
+.etat.ko{background:var(--mal-fond);color:var(--mal)}
+.corps{padding:12px 14px;flex:1}
+.champ{border:1px solid var(--trait);border-radius:10px;padding:10px 12px;color:var(--doux);display:flex;justify-content:space-between;margin-bottom:10px}
+.ligne{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--trait)}
+.ligne:last-child{border-bottom:0}
+.ligne small{display:block;color:var(--doux);font-size:12px}
+.droite{text-align:right}
+.qte{display:inline-flex;gap:8px;align-items:center;margin-top:4px}
+.qte i{font-style:normal;width:26px;height:26px;border:1px solid var(--trait);border-radius:7px;display:grid;place-items:center}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin:10px 0 2px}
+.btn{display:block;width:100%;background:var(--signal);color:var(--signal-encre);border:0;border-radius:12px;padding:14px;font:800 16px system-ui;text-align:center;margin-top:10px}
+.btn.sec{background:transparent;color:var(--encre);border:1px solid var(--trait);font-weight:600;padding:10px;font-size:14px}
+.pied{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--trait);font-size:11px;text-align:center;color:var(--doux)}
+.pied span{padding:10px 2px}.pied .actif{color:var(--signal);font-weight:800;box-shadow:inset 0 3px var(--signal)}
+.onglets{display:flex;gap:6px;margin-bottom:12px}
+.onglets span{flex:1;text-align:center;border:1px solid var(--trait);border-radius:9px;padding:7px;font-size:13px}
+.onglets .actif{background:var(--acier);color:#fff;border-color:var(--acier);font-weight:700}
+.encart{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px}
+.encart.att{background:var(--alerte-fond);color:var(--alerte)}
+.encart.ko{background:var(--mal-fond);color:var(--mal)}
+/* tableau de bord */
+.menu{background:var(--acier);color:#dbe6ef;padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.menu b{color:#fff;padding:4px 8px 14px;font-size:15px}.menu span{padding:7px 8px;border-radius:7px}
+.menu .actif{background:var(--signal);color:var(--signal-encre);font-weight:700}
+.zone{padding:18px;min-width:0}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;font-size:13px}
+.filtres span{border:1px solid var(--trait);border-radius:8px;padding:6px 10px}
+.defile{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--trait)}
+th{font-size:12px;color:var(--doux);font-weight:600}
+td.num,th.d{text-align:right}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:22px}
+h3{font-size:14px;margin-bottom:4px}
+/* reçus */
+.ticket{background:#fdfcf8;color:#161616;padding:18px 14px 26px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:12px/1.35 "Cascadia Mono",Consolas,"Courier New",monospace;white-space:pre;max-width:100%;overflow-x:auto}
+.legende{font-size:13px;color:var(--doux);margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Quincaillerie Pro — Maquettes</h1>
+<p class="note">Propositions d'écrans pour validation. Les boutiques, personnes et montants sont fictifs. Rien n'est fonctionnel : seul l'agencement est à juger.</p>
+
+<h2>Vendre sur téléphone</h2>
+<p class="note">Trois gestes pour une vente courante : chercher ou scanner, ajuster, encaisser. L'état de la connexion reste visible. Les coûts n'apparaissent jamais sur cet écran.</p>
+<div class="rangee">
+  <section class="tel" aria-label="Panier">
+    <div class="barre"><div><b>Nouvelle vente</b><small>Boutique Centre · Esther</small></div><span class="etat ok">En ligne</span></div>
+    <div class="corps">
+      <div class="champ"><span>Nom, code ou code-barres</span><span>Scanner</span></div>
+      <div class="ligne"><div>Ciment 50 kg<small>30 000 FC · stock 38</small><span class="qte"><i>−</i><b>2</b><i>+</i></span></div><div class="droite num"><b>60 000</b></div></div>
+      <div class="ligne"><div>Marteau<small>12 000 FC · stock 14</small><span class="qte"><i>−</i><b>1</b><i>+</i></span></div><div class="droite num"><b>12 000</b></div></div>
+      <div class="ligne"><div>Câble 2,5 mm² (m)<small>2 500 FC · stock 112 m</small><span class="qte"><i>−</i><b>5</b><i>+</i></span></div><div class="droite num"><b>12 500</b></div></div>
+      <div class="ligne"><div>Clous 70 mm (kg)<small>5 000 FC · <b style="color:var(--alerte)">stock bas : 3</b></small><span class="qte"><i>−</i><b>1</b><i>+</i></span></div><div class="droite num"><b>5 000</b></div></div>
+      <div class="ligne"><span>Remise</span><span class="num">− 2 000</span></div>
+      <div class="total"><span>Total</span><span class="num">87 500 FC</span></div>
+      <div class="legende num">soit 30,70 $ au taux 2 850</div>
+      <span class="btn">Encaisser</span>
+      <span class="btn sec">Mettre le panier en attente</span>
+    </div>
+    <div class="pied"><span class="actif">Vendre</span><span>Ventes</span><span>Stock</span><span>Caisse</span><span>Plus</span></div>
+  </section>
+
+  <section class="tel" aria-label="Paiement">
+    <div class="barre"><div><b>Paiement</b><small>À payer : 87 500 FC</small></div><span class="etat ok">En ligne</span></div>
+    <div class="corps">
+      <div class="onglets"><span class="actif">Comptant</span><span>Mixte</span><span>Crédit</span></div>
+      <div class="ligne"><div>Reçu — espèces USD<small>40 $ × 2 850</small></div><div class="droite num"><b>40,00 $</b><small>114 000 FC</small></div></div>
+      <div class="ligne"><span>Ajouter un autre moyen</span><span>+</span></div>
+      <div class="legende" style="margin-top:12px">Monnaie à rendre en</div>
+      <div class="onglets"><span class="actif">Francs</span><span>Dollars</span></div>
+      <div class="total"><span>À rendre</span><span class="num">26 500 FC</span></div>
+      <div class="champ"><span>Client (facultatif au comptant)</span><span>Choisir</span></div>
+      <span class="btn">Valider et imprimer</span>
+      <span class="btn sec">Revenir au panier</span>
+    </div>
+  </section>
+
+  <section class="tel" aria-label="Synchronisation">
+    <div class="barre"><div><b>Synchronisation</b><small>Tablette comptoir · A1</small></div><span class="etat att">Hors ligne</span></div>
+    <div class="corps">
+      <div class="encart att">3 opérations conservées sur cet appareil. Elles partiront au retour du réseau. Ne videz pas les données du navigateur.</div>
+      <div class="ligne"><div>Vente A1-0012<small>10:42 · 45 000 FC</small></div><span class="etat att">En attente</span></div>
+      <div class="ligne"><div>Dépense — transport<small>10:15 · 15 000 FC</small></div><span class="etat att">En attente</span></div>
+      <div class="ligne"><div>Vente A1-0011<small>09:58 · 300 000 FC</small></div><span class="etat ko">Conflit</span></div>
+      <div class="encart ko"><b>Stock insuffisant — Ciment 50 kg</b><br>Disponible 7, vendu 10. La vente est conservée. Un responsable doit l'accepter, la relancer ou l'abandonner.</div>
+      <div class="ligne"><div>Vente KIN1-2026-000418<small>09:30 · 87 500 FC</small></div><span class="etat ok">Synchronisée</span></div>
+      <span class="btn">Synchroniser maintenant</span>
+    </div>
+  </section>
+</div>
+
+<h2>Tableau de bord sur ordinateur</h2>
+<p class="note">Une colonne par devise : les francs et les dollars ne sont jamais additionnés.</p>
+<div class="bureau">
+  <nav class="menu"><b>Quincaillerie Pro</b><span class="actif">Tableau de bord</span><span>Nouvelle vente</span><span>Ventes et factures</span><span>Produits</span><span>Stocks</span><span>Clients et crédits</span><span>Achats</span><span>Dépenses</span><span>Caisse</span><span>Rapports</span><span>Employés</span><span>Paramètres</span></nav>
+  <div class="zone">
+    <b style="font-size:18px">Tableau de bord</b>
+    <div class="filtres"><span>Toutes les boutiques ▾</span><span>Aujourd'hui ▾</span><span>Taux : 1 $ = 2 850 FC</span><span class="etat att">2 conflits à traiter</span></div>
+    <div class="defile"><table>
+      <thead><tr><th>Indicateur</th><th class="d">Francs (CDF)</th><th class="d">Dollars (USD)</th></tr></thead>
+      <tbody>
+        <tr><td>Ventes nettes</td><td class="num">1 245 000 FC</td><td class="num">310,00 $</td></tr>
+        <tr><td>Paiements encaissés</td><td class="num">980 000 FC</td><td class="num">280,00 $</td></tr>
+        <tr><td>Dépenses</td><td class="num">85 000 FC</td><td class="num">15,00 $</td></tr>
+        <tr><td>Bénéfice brut</td><td class="num">268 000 FC</td><td class="num">64,00 $</td></tr>
+        <tr><td><b>Bénéfice net estimé</b></td><td class="num"><b>183 000 FC</b></td><td class="num"><b>49,00 $</b></td></tr>
+        <tr><td>Créances clients (à ce jour)</td><td class="num">640 000 FC</td><td class="num">120,00 $</td></tr>
+        <tr><td>Dettes fournisseurs (à ce jour)</td><td class="num">1 100 000 FC</td><td class="num">450,00 $</td></tr>
+        <tr><td>Valeur du stock au coût</td><td class="num">18 400 000 FC</td><td class="num">6 200,00 $</td></tr>
+      </tbody>
+    </table></div>
+    <div class="deux">
+      <div><h3>Stocks faibles</h3>
+        <div class="ligne"><div>Clous 70 mm<small>Centre · seuil 10 kg</small></div><span class="num"><b>3 kg</b></span></div>
+        <div class="ligne"><div>Peinture blanche 20 L<small>Marché · seuil 5</small></div><span class="num"><b>2</b></span></div>
+        <div class="ligne"><div>Tôle ondulée 3 m<small>Centre · seuil 30</small></div><span class="num"><b>0</b></span></div>
+      </div>
+      <div><h3>Comparaison des boutiques (francs)</h3>
+        <div class="ligne"><span>Centre</span><span class="num">815 000 FC</span></div>
+        <div class="ligne"><span>Marché</span><span class="num">430 000 FC</span></div>
+        <h3 style="margin-top:14px">Dernières ventes</h3>
+        <div class="ligne"><div>KIN1-2026-000418<small>Esther · il y a 5 min</small></div><span class="num">87 500 FC</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Clôture de caisse</h2>
+<p class="note">Une session par devise. Le solde théorique vient des écritures ; tout écart demande une explication.</p>
+<section class="tel" style="min-height:0" aria-label="Clôture de caisse">
+  <div class="barre"><div><b>Clôturer la caisse CDF</b><small>Ouverte à 07:55 par Esther</small></div><span class="etat ok">Synchronisé</span></div>
+  <div class="corps">
+    <div class="ligne"><span>Fond initial</span><span class="num">100 000</span></div>
+    <div class="ligne"><span>Ventes en espèces</span><span class="num">+ 742 000</span></div>
+    <div class="ligne"><span>Monnaie rendue</span><span class="num">− 58 500</span></div>
+    <div class="ligne"><span>Dépenses</span><span class="num">− 15 000</span></div>
+    <div class="total"><span>Théorique</span><span class="num">768 500 FC</span></div>
+    <div class="legende">Montant compté</div>
+    <div class="champ"><span class="num" style="color:var(--encre)"><b>767 500</b></span><span>FC</span></div>
+    <div class="encart ko">Écart : <b class="num">− 1 000 FC</b>. Commentaire obligatoire.</div>
+    <div class="champ"><span>Expliquer l'écart…</span></div>
+    <span class="btn">Clôturer la caisse</span>
+  </div>
+</section>
+
+<h2>Reçus thermiques</h2>
+<p class="note">Même vente mise en page sur 32 colonnes (58 mm) et 48 colonnes (80 mm). Les accents dépendront de la table de caractères de l'imprimante.</p>
+<div class="rangee">
+  <div><div class="legende">58 mm</div><div class="ticket" id="t58"></div></div>
+  <div><div class="legende">80 mm</div><div class="ticket" id="t80"></div></div>
+</div>
+</main>
+<script>
+const lignes = [
+  ['Ciment 50 kg', 2, 30000], ['Marteau', 1, 12000],
+  ['Câble 2,5 mm² (m)', 5, 2500], ['Clous 70 mm (kg)', 1, 5000]];
+const fc = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function ticket(w) {
+  const centre = s => ' '.repeat(Math.max(0, Math.floor((w - s.length) / 2))) + s;
+  const deux = (g, d) => g.slice(0, w - d.length - 1).padEnd(w - d.length) + d;
+  const trait = '-'.repeat(w);
+  const out = [centre('QUINCAILLERIE EXEMPLE'), centre('Boutique Centre'),
+    centre('Av. Exemple 12, Kinshasa'), centre('Tél. +243 000 000 000'), trait,
+    deux('N° KIN1-2026-000418', ''), deux('15/12/2026 09:30', 'Esther'), trait];
+  if (w >= 48) out.push('Désignation'.padEnd(24) + 'Qté'.padStart(4) + 'Prix'.padStart(10) + 'Total'.padStart(10));
+  for (const [nom, q, p] of lignes) {
+    if (w >= 48) out.push(nom.slice(0, 23).padEnd(24) + String(q).padStart(4) + fc(p).padStart(10) + fc(q * p).padStart(10));
+    else out.push(nom.slice(0, w), deux(`  ${q} x ${fc(p)}`, fc(q * p)));
+  }
+  out.push(trait, deux('Sous-total', '89 500'), deux('Remise', '-2 000'), deux('TOTAL FC', '87 500'), trait,
+    deux('Espèces USD (40,00 $)', '114 000'), deux('Monnaie rendue FC', '26 500'), deux('Taux : 1 $ = 2 850 FC', ''),
+    deux('Solde dû', '0'), trait, centre('Merci de votre visite !'));
+  return out.map(l => l.trimEnd()).join('\n');
+}
+document.getElementById('t58').textContent = ticket(32);
+document.getElementById('t80').textContent = ticket(48);
+</script>
+</body>
+</html>

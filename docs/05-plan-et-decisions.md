@@ -1,0 +1,111 @@
+# 5. Décisions, tests et phasage
+
+## 5.1 Décisions à confirmer
+
+Les sept premières viennent du cahier des charges (§12). La colonne « retenu »
+est la proposition sur laquelle la conception est bâtie.
+
+**Validées le 1er décembre 2026 : les décisions 2, 6, 8 et 11.** Les autres
+restent à confirmer.
+
+| # | Sujet | Retenu | Si vous choisissez autrement |
+| --- | --- | --- | --- |
+| 1 | Modèle commercial | Abonnement SaaS, activé à la main au départ | Table `subscriptions` prête ; facturation automatique à ajouter |
+| 2 | Inscription ✅ | **Validation par un administrateur** avant activation | Le schéma actuel permet encore l'inscription libre : **à fermer en phase 2** |
+| 3 | Appareils d'impression | Android d'abord, ordinateur ensuite ; iPhone par impression système | iPhone prioritaire : imprimante compatible AirPrint ou application native |
+| 4 | Modèles d'imprimantes | **Aucune proposition : marque et modèle à fournir** | Bloque la phase 7 |
+| 5 | Numérotation et mentions fiscales | Par boutique, `CODE-ANNÉE-000001` | Voir « TVA » ci-dessous |
+| 6 | Stock hors ligne ✅ | Conflit arbitré par un responsable ([3.6](03-hors-connexion.md)) | « Toujours accepter » : plus simple, stock négatif plus fréquent |
+| 7 | Sauvegarde et conservation | Sauvegarde quotidienne, export mensuel hors Supabase, 10 ans d'archivage | Durée légale à confirmer avec un comptable |
+| 8 | Coût des ventes ✅ | Coût moyen pondéré par boutique | Dernier prix d'achat, ou premier entré premier sorti |
+| 9 | Remise sans responsable | 10 % au maximum | Réglage |
+| 10 | Tolérance d'arrondi | 50 FC / 0,01 $ | Réglage |
+| 11 | Rôle vendeur ✅ | Prépare, n'encaisse pas | Cocher `payments.record` pour ce rôle |
+
+### TVA : un manque du cahier des charges
+
+Le document ne mentionne **ni TVA ni taxe**, et le schéma n'en contient pas. Si
+les quincailleries visées y sont assujetties, ou soumises à une obligation de
+facture normalisée, il faut le savoir **avant la phase 4** : cela ajoute des taux
+par produit, des montants de taxe sur les ventes et les achats, des mentions sur
+la facture, et peut-être un raccordement à un dispositif agréé. À faire confirmer
+par un comptable ou l'administration fiscale.
+
+## 5.2 Couverture des critères de réception
+
+| Scénario (§10) | Règles en base | Application |
+| --- | :-: | :-: |
+| Vente comptant, une seule diminution | testé | à faire |
+| Vente à crédit | testé | à faire |
+| Paiement partiel | testé | à faire |
+| Achat réceptionné | testé | à faire |
+| Dépense multidevise | testé | à faire |
+| Transfert de stock | testé | à faire |
+| Hors connexion : vente conservée, état visible | — | phase 11 |
+| Reconnexion sans doublon, conflits signalés | testé | phase 11 |
+| Impression 58 / 80 mm | — | phase 7, sur matériel |
+| Isolation multi-entreprise | testé | à refaire sur Supabase |
+| Permissions par appel direct | testé | à refaire sur Supabase |
+| Rapport journalier | testé | à faire |
+
+### Ce que les tests actuels ne prouvent pas
+
+- Ils tournent sur **PGlite**, un PostgreSQL en mémoire (version 19), avec une
+  imitation minimale de l'authentification et du stockage Supabase. Les
+  migrations doivent encore être exécutées sur un vrai projet Supabase.
+- PGlite n'a qu'**une connexion** : les verrous prévus pour deux caisses
+  simultanées ne sont pas éprouvés. Un test de concurrence sur un vrai serveur est
+  nécessaire en phase 6.
+- Aucune mesure de performance sur de gros volumes.
+
+## 5.3 Stratégie de tests
+
+| Niveau | Outil | Portée |
+| --- | --- | --- |
+| Base | `node --test` + PGlite (existant) | calculs, droits, transactions, synchronisation |
+| Concurrence | scripts sur un Supabase de test | ventes et réceptions simultanées |
+| Unitaire | Vitest | montants, mise en page ticket, file d'attente |
+| Parcours | Playwright | connexion, vente, mode avion, reconnexion |
+| Matériel | fiche de recette | appareils Android et imprimantes réels |
+
+## 5.4 Phasage
+
+Chaque phase est revue, testée et validée avant la suivante. Le schéma étant
+déjà écrit, les phases 2 à 10 consistent à le **valider module par module**, à
+l'ajuster, puis à construire les écrans.
+
+| Phase | Travaux | Terminée quand |
+| --- | --- | --- |
+| 1 | Projet Next.js, conventions, structure, intégration continue | build et tests passent sur GitHub |
+| 2 | Projet Supabase, migrations, authentification, profils | tests d'isolation rejoués sur Supabase |
+| 3 | Entreprises, boutiques, membres, permissions | invitation de bout en bout |
+| 4 | Produits, catégories, prix, import initial (Excel) *(ajout)* | catalogue réel chargé |
+| 5 | Stocks, inventaires, mouvements, transferts | inventaire d'une boutique |
+| 6 | Caisse de vente, paiements, ouverture et clôture | une journée de vente simulée, concurrence testée |
+| 7 | Factures, PDF, impression thermique | reçus validés sur les imprimantes cibles |
+| 8 | Clients, crédits, fournisseurs, achats | cycle achat → réception → paiement |
+| 9 | Dépenses, multidevise | clôture CDF et USD sans écart inexpliqué |
+| 10 | Rapports, tableau de bord, exports | chiffres rapprochés à la main |
+| 11 | PWA, Dexie, synchronisation, conflits | journée en mode avion, deux appareils |
+| 12 | Recette complète, sécurité, sauvegarde et restauration, déploiement | critères §10 signés |
+
+Le mode hors connexion est déjà prévu : identifiants générés par l'appareil, clés
+d'idempotence, fonctions communes en ligne et hors ligne. Les écrans devront dès
+la phase 6 passer par la couche `services`, jamais appeler Supabase directement.
+
+La phase 6 ouvre et clôture la caisse avant la phase 9 : une vente en espèces
+exige une session ouverte.
+
+## 5.5 Sauvegarde et restauration (à documenter en phase 12)
+
+Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
+un export programmé (`pg_dump`) conservé ailleurs ; **tester une restauration**
+sur un projet vide avant le lancement, puis chaque trimestre.
+
+## 5.6 Reste à concevoir ou à compléter
+
+- TVA (voir 5.1) ; facturation des abonnements ; assistance de la plateforme.
+- Inscription soumise à validation (décision 2).
+- Import initial du catalogue et des stocks.
+- Envoi des invitations par e-mail ou WhatsApp.
+- Export Excel et PDF des rapports ; comparaison entre boutiques à l'écran.

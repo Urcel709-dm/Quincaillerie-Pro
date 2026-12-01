@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+/* Couleurs des maquettes : bleu acier pour la structure, orange pour l'action. */
+:root {
+  --background: #eef1f4;
+  --foreground: #17222d;
+  --card: #ffffff;
+  --muted: #e4e9ee;
+  --muted-foreground: #526373;
+  --border: #d3dbe3;
+  --input: #7d8c9b; /* contour des champs et boutons : contraste d'au moins 3:1 sur blanc */
+  --primary: #e8760c;
+  --primary-foreground: #1a0e02;
+  --sidebar: #1f3a52;
+  --sidebar-foreground: #e3ecf4;
+  --warning: #7a4f00;
+  --warning-muted: #fdf0d5;
+  --destructive: #a8322a;
+  --ring: #c25f00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f161d;
+    --foreground: #e6edf3;
+    --card: #18222c;
+    --muted: #223040;
+    --muted-foreground: #9fb0bf;
+    --border: #2b3946;
+    --input: #647a8f;
+    --primary: #ff9330;
+    --primary-foreground: #1a0e02;
+    --sidebar: #1c344a;
+    --sidebar-foreground: #e3ecf4;
+    --warning: #e8b657;
+    --warning-muted: #33270e;
+    --destructive: #ee8a80;
+    --ring: #ff9330;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+}
