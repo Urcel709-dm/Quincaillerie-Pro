@@ -249,6 +249,29 @@ Reste : dépenses récurrentes, caméra pour photographier le justificatif sur
 mobile (le sélecteur de fichiers du navigateur le propose déjà), budget par
 catégorie.
 
+### Phase 10 : tableau de bord et rapports
+
+Aucune migration : fonctions `report_summary` et `report_product_sales`, vues
+`v_receivables`, `v_supplier_debts`, `v_low_stock`, `v_stock_value` (toutes sous RLS).
+L'application **ne calcule aucun montant** : elle met en forme ce que la base renvoie.
+
+- `/dashboard` : aujourd'hui et ce mois (ventes nettes, encaissé, vendu à crédit,
+  dépenses), créances (dont en retard), dettes fournisseurs, produits en stock
+  faible et liste à réapprovisionner, valeur du stock au coût moyen (visible
+  seulement avec « voir les coûts »). Toutes les boutiques de la personne, francs et
+  dollars **toujours séparés**. Sans le droit « rapports », les chiffres de vente
+  sont masqués et le reste reste affiché.
+- `/reports` : 10 états (ventes par jour/semaine/mois/année, produits les plus et
+  les moins vendus, stock, stock faible, mouvements, achats, dettes fournisseurs,
+  créances, dépenses), par boutique ou toutes. Même état à l'écran, en **PDF**
+  (partage inclus) et en **CSV** (séparateur « ; », marque UTF-8 pour Excel,
+  cellules commençant par `=`, `+`, `@` protégées contre l'exécution comme formule).
+- Limites : 1 000 lignes par état ; mouvements sans nom d'auteur ; pas d'état
+  « clôture de caisse » ici (il vit dans `/cash-register`). Les sommes du tableau
+  de bord (créances, dettes) portent sur 2 000 lignes au plus.
+- **Excel `.xlsx` : pas encore.** Il demande d'ajouter une bibliothèque ; le CSV
+  couvre le besoin en attendant. À décider avec l'utilisateur.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
