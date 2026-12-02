@@ -189,6 +189,22 @@ Reste de la phase 6 : essai d'une journée complète sur le vrai site, test de
 concurrence de deux caisses sur un vrai serveur, retours partiels, remise par
 ligne, impression du reçu (phase 7).
 
+### Phase 7 : factures, PDF, impression
+
+- `/invoices` liste les factures de la boutique (lecture de `invoices`, copie figée
+  écrite par `create_sale`) ; chaque ligne ouvre la vente.
+- Après une vente (`/pos`) et sur `/sales/[id]` : **Imprimer le ticket** (RawBT ou
+  impression du système selon le réglage de l'appareil, `/printer`), **PDF A4**
+  de la facture et **PDF du ticket** 58/80 mm. Réimpression marquée RÉIMPRESSION,
+  facture annulée marquée ANNULÉE.
+- La facture est une copie figée : un règlement enregistré après l'émission n'y
+  figure pas (le détail de la vente, lui, est à jour).
+- La vente est validée sans attendre l'impression ; aucune confirmation de sortie
+  du papier n'est possible (RawBT ne la renvoie pas).
+- À valider sur le vrai POS Android (marque et modèle encore inconnus) : largeur,
+  accents (ASCII / CP858 / UTF-8), coupe du papier.
+- Pas encore : échéance de crédit et mentions fiscales sur le ticket, logo.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { AppLink } from '@/components/app-link';
+import { SaleReceipt } from '@/components/sale-receipt';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatMoney, parseAmount, toDecimalString, type Currency } from '@/lib/money';
@@ -292,6 +293,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
           <div><dt className="text-muted-foreground">Reste dû</dt><dd className="font-semibold">{money(parseAmount(done.balance) ?? 0n, done.currency)}</dd></div>
         </dl>
         {change > 0n ? <p className="text-lg font-bold">Monnaie rendue : {money(change, done.currency)}</p> : null}
+        <SaleReceipt saleId={done.id} />
         <div className="flex flex-wrap gap-2">
           <Button onClick={reset}>Nouvelle vente</Button>
           <Button asChild variant="outline"><AppLink href={`/sales/${done.id}`}>Voir la vente</AppLink></Button>

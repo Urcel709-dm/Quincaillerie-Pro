@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AppLink } from '@/components/app-link';
+import { InvoiceDocuments } from '@/components/invoice-documents';
 import { CancelSaleForm, PayBalanceForm } from '@/components/sale-actions';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { formatMoney, fromDatabase } from '@/lib/money';
 import { METHOD_LABELS, type PaymentMethod } from '@/lib/sales';
 import { formatQty } from '@/lib/stock';
+import { getInvoiceBySale } from '@/services/invoices';
 import { getSale } from '@/services/sales-queries';
 import { requirePermission } from '@/services/session';
 import { idSchema } from '@/validations/catalog';
@@ -22,6 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!parsed.success) notFound();
   const sale = await getSale(organization.id, parsed.data.id);
   if (!sale) notFound();
+  const invoice = await getInvoiceBySale(organization.id, sale.id);
 
   const permissions = organization.permissions;
   const money = (value: number | string) => formatMoney(fromDatabase(value), sale.currency);
@@ -90,6 +93,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <p className="text-sm text-muted-foreground">
           {sale.returns.map((entry) => `${entry.kind === 'cancellation' ? 'Annulation' : 'Retour'} : ${entry.reason}`).join(' · ')}
         </p>
+      ) : null}
+
+      {invoice ? (
+        <Card className="space-y-2">
+          <h2 className="font-bold">Facture {invoice.number}</h2>
+          <p className="text-xs text-muted-foreground">
+            Copie figée à l’émission : les règlements enregistrés ensuite n’y figurent pas.
+          </p>
+          <InvoiceDocuments receipt={invoice.receipt} reprint cancelled={invoice.cancelled} />
+        </Card>
       ) : null}
 
       {completed && due > 0n && permissions.includes('payments.record') ? (

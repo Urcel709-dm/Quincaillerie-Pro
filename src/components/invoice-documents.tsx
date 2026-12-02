@@ -1,0 +1,76 @@
+'use client';
+
+import { Printer } from 'lucide-react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
+import { PdfActions } from '@/components/pdf-actions';
+import { PrintTicket } from '@/components/print-ticket';
+import { Button } from '@/components/ui/button';
+import { pdfFileName } from '@/lib/pdf/save';
+import { printReceipt } from '@/lib/printer/print';
+import { columnsFor, parseProfile, readStoredProfile, subscribeProfile } from '@/lib/printer/profile';
+import { layoutReceipt, toPlainText, type Receipt } from '@/lib/printer/receipt';
+import { detectPlatform } from '@/lib/pwa/platform';
+import { useAction } from '@/lib/use-action';
+import { useUserAgent } from '@/lib/use-user-agent';
+
+/**
+ * Impression du ticket et PDF d'une facture, à partir de sa copie figée.
+ * `reprint` ajoute la mention RÉIMPRESSION ; une facture annulée porte ANNULÉE.
+ */
+export function InvoiceDocuments({
+  receipt,
+  reprint = false,
+  cancelled = false,
+}: {
+  receipt: Receipt;
+  reprint?: boolean;
+  cancelled?: boolean;
+}) {
+  const stored = useSyncExternalStore(subscribeProfile, readStoredProfile, () => undefined);
+  const { userAgent, touchPoints } = useUserAgent();
+  const [sent, setSent] = useState(false);
+  const android = detectPlatform(userAgent, touchPoints) === 'android';
+  const ready = stored !== undefined && userAgent !== '';
+  const profile = parseProfile(stored ?? null, android);
+  const banner = cancelled ? 'ANNULÉE' : reprint ? 'RÉIMPRESSION' : undefined;
+
+  const print = useCallback(() => {
+    setSent(false);
+    printReceipt(receipt, profile, banner);
+    setSent(true);
+  }, [receipt, profile, banner]);
+  const { run, pending, error } = useAction(print);
+
+  const buildTicket = useCallback(
+    async () => (await import('@/lib/pdf/ticket')).ticketPdf(receipt, profile.width, banner),
+    [receipt, profile.width, banner],
+  );
+  const buildInvoice = useCallback(async () => {
+    const [{ invoiceDocument }, { renderPdf }] = await Promise.all([import('@/lib/pdf/outputs'), import('@/lib/pdf/document')]);
+    return renderPdf(invoiceDocument(receipt, { generatedAt: new Date(), timeZone: 'Africa/Kinshasa', banner }));
+  }, [receipt, banner]);
+
+  const columns = columnsFor(profile.width);
+  const text = ready && profile.transport === 'system' ? toPlainText(layoutReceipt(receipt, { columns, banner }), columns) : null;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-start gap-2">
+        <Button size="sm" pending={pending} disabled={!ready} onClick={() => run()}>
+          {pending ? null : <Printer aria-hidden className="size-4" />}
+          Imprimer le ticket
+        </Button>
+        <PdfActions title={`Facture ${receipt.number}`} fileName={pdfFileName('facture', receipt.number)} build={buildInvoice} />
+      </div>
+      <div className="flex flex-wrap items-start gap-2">
+        <PdfActions title={`Ticket ${receipt.number}`} fileName={pdfFileName('ticket', receipt.number, `${profile.width}mm`)} build={buildTicket} />
+        <span className="self-center text-xs text-muted-foreground">Ticket {profile.width} mm (réglable dans Imprimante)</span>
+      </div>
+      {error ? <p role="alert" className="text-sm text-destructive">{error.title}</p> : null}
+      {sent && profile.transport === 'rawbt' ? (
+        <p role="status" className="text-xs text-success">Ticket transmis à RawBT. Vérifiez qu’il sort de l’imprimante.</p>
+      ) : null}
+      {text ? <PrintTicket text={text} /> : null}
+    </div>
+  );
+}
