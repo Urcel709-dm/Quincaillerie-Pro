@@ -269,8 +269,8 @@ L'application **ne calcule aucun montant** : elle met en forme ce que la base re
 - Limites : 1 000 lignes par état ; mouvements sans nom d'auteur ; pas d'état
   « clôture de caisse » ici (il vit dans `/cash-register`). Les sommes du tableau
   de bord (créances, dettes) portent sur 2 000 lignes au plus.
-- **Excel `.xlsx` : pas encore.** Il demande d'ajouter une bibliothèque ; le CSV
-  couvre le besoin en attendant. À décider avec l'utilisateur.
+- **Excel `.xlsx` : non, décision du 3 décembre 2026.** On garde le CSV (ouvrable dans
+  Excel) pour ne pas ajouter de bibliothèque.
 
 ### Phase 11 : hors connexion et synchronisation
 

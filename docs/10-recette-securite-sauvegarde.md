@@ -112,7 +112,7 @@ Avant d'ouvrir à la première vraie boutique :
 
 ## 10.6 Ce qui reste hors de cette version
 
-TVA (écartée au démarrage), export Excel `.xlsx` (CSV disponible), envoi des
+TVA (écartée au démarrage), export Excel `.xlsx` (écarté le 3 décembre 2026 : le CSV reste), envoi des
 invitations par e-mail/WhatsApp, e-mail de validation d'inscription, import des stocks
 de départ par fichier, règlement de crédit / dépense / client créés hors ligne
 (prévus par le serveur, pas par les écrans), plusieurs boutiques par appareil hors
