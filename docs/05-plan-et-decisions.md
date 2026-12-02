@@ -162,6 +162,33 @@ Reste de la phase 5 : import des quantités de départ depuis un fichier,
 annulation d'un inventaire ouvert (la base ne propose pas encore la fonction),
 nom de la personne dans l'historique, essai de bout en bout sur le vrai site.
 
+**Phase 6 (2 décembre 2026), construite, en ligne seulement :** écrans `/pos`
+(recherche par nom, référence ou code-barres, Entrée ajoute le premier résultat ;
+unités de vente ; panier ; remise ; paiements multiples en plusieurs modes et
+devises ; monnaie à rendre ; vente à crédit avec client ; paniers mis en attente),
+`/sales` et `/sales/[id]` (liste, détail, règlement d'un solde, annulation avec
+remboursement), `/cash-register` (ouvrir, entrée ou sortie d'argent, clôturer
+avec écart expliqué, dernières clôtures) et, dans `/settings`, la saisie des
+**taux de change**. Sans nouvelle migration : tout passe par `create_sale`,
+`record_sale_payment`, `return_sale`, `open_cash_session`, `record_cash_movement`,
+`close_cash_session`.
+
+- Le **prix n'est jamais calculé par l'application** : le catalogue le propose
+  (converti au taux en vigueur si la devise diffère), la personne le voit, et un
+  prix différent exige `sales.price_override` ; la base vérifie.
+- Le total affiché est recalculé par la base, qui arrondit comme le client (testé).
+- Une vente reçoit un identifiant et une clé d'idempotence **à l'ouverture du
+  panier** : si la réponse se perd, renvoyer la même vente ne la double pas.
+- Un paiement en espèces exige une caisse ouverte **dans la devise encaissée**.
+- Un vendeur sans `payments.record` prépare le panier et le met en attente ; le
+  caissier le reprend. Un panier repris garde ses prix : à revérifier.
+- Pas de numérotation provisoire, ni de retour partiel, ni de création de client :
+  ces éléments viennent avec les phases 8 et 11.
+
+Reste de la phase 6 : essai d'une journée complète sur le vrai site, test de
+concurrence de deux caisses sur un vrai serveur, retours partiels, remise par
+ligne, impression du reçu (phase 7).
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
