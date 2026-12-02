@@ -314,7 +314,22 @@ Aucune migration : tout repose sur `register_device`, `sync_push`, `sync_pull` e
   sans réseau doit être vérifié sur un téléphone (ouvrir la caisse en ligne, couper
   le réseau, vendre, rétablir).
 
-## 5.5 Sauvegarde et restauration (à documenter en phase 12)
+### Phase 12 : recette, sécurité, sauvegarde, mise en service
+
+Détail et listes de contrôle : [10-recette-securite-sauvegarde.md](10-recette-securite-sauvegarde.md).
+
+- Audit : `npm audit` sans vulnérabilité ; aucune clé secrète dans le dépôt ; page de
+  connexion vérifiée sous la nouvelle politique de contenu.
+- Ajouts : politique de contenu (CSP) dans `next.config.ts`, `npm run db:backup`
+  (`pg_dump` en lecture seule, adresse de connexion lue dans le terminal, sauvegardes
+  ignorées par git), documentation de recette (15 scénarios), sécurité, restauration.
+- **Ce que je ne peux pas faire d'ici** : la recette sur téléphone, l'impression sur le
+  matériel, le test de restauration sur un projet vide, le renouvellement de la clé
+  secrète collée en conversation, les réglages Supabase (URL, 2FA, mots de passe).
+  Ils sont listés avec leurs étapes ; la phase n'est **terminée** que lorsque vous les
+  avez cochés.
+
+## 5.5 Sauvegarde et restauration (voir le document 10)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
 un export programmé (`pg_dump`) conservé ailleurs ; **tester une restauration**

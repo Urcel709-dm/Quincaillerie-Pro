@@ -9,3 +9,7 @@ supabase/bundle.sql
 .env.*
 !.env.example
 *.log
+
+# Sauvegardes de la base : données clients, jamais sur GitHub
+backups/
+*.dump
