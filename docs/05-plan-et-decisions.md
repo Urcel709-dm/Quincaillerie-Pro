@@ -205,6 +205,27 @@ ligne, impression du reçu (phase 7).
   accents (ASCII / CP858 / UTF-8), coupe du papier.
 - Pas encore : échéance de crédit et mentions fiscales sur le ticket, logo.
 
+### Phase 8 : clients, crédits, fournisseurs, achats
+
+Aucune migration : lectures et écritures directes sur `customers` / `suppliers`
+(RLS `customers.manage`, `suppliers.manage`), et RPC `create_purchase`,
+`set_purchase_status`, `receive_purchase`, `record_supplier_payment`.
+
+- `/customers` (+ `[id]`) : recherche, création, modification, archivage (rien ne se
+  supprime), historique des ventes et montants dus par devise.
+- `/credits` : ventes à solder, échéances les plus proches d'abord, « En retard »
+  si l'échéance est passée (date de Kinshasa). Le règlement se fait sur la vente.
+- `/suppliers` (+ `[id]`) : mêmes fonctions, achats du fournisseur et reste dû.
+- `/purchases` (+ `new`, `[id]`) : achat en brouillon ou commandé, réception
+  (partielle possible : le **stock n'augmente qu'ici** et le coût moyen pondéré
+  est mis à jour), règlement total ou partiel (espèces = sortie de la caisse
+  ouverte dans la devise payée), annulation tant que rien n'est payé.
+- Le prix d'achat se saisit à deux décimales ; le total affiché avant création est
+  une estimation, la base recalcule.
+
+Reste : création d'un client depuis la caisse (`/pos`), retour d'achat au
+fournisseur, impression d'un bon de commande, rappel automatique des échéances.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
