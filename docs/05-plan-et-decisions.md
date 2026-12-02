@@ -138,6 +138,30 @@ Reste de la phase 4 : lecture directe des fichiers Excel (.xlsx), qui demande
 d'ajouter une bibliothèque (en attendant, « Enregistrer sous › CSV » dans Excel) ;
 import des quantités en stock, prévu avec la phase 5.
 
+**Phase 5 (2 décembre 2026), construite :** écrans `/inventory` (quantité par
+boutique, recherche, filtre par catégorie, « stock bas » ; mouvement de stock,
+seuil d'alerte et rayon par produit), `/inventory/movements` (historique
+non modifiable, 50 par page), `/inventory/transfers` et `/inventory/transfers/[id]`
+(brouillon, préparé, expédié, reçu ou annulé ; quantités reçues et motif si tout
+n'est pas arrivé) et `/inventory/counts` avec `/inventory/counts/[id]` (comptage
+produit par produit, validation qui enregistre les écarts). Sans nouvelle
+migration : tout passe par les fonctions SQL existantes (`adjust_stock`,
+`create_transfer`, `advance_transfer`, `start_stock_count`, `record_count_line`,
+`validate_stock_count`), qui imposent droits, motifs et refus du stock négatif.
+
+- Types de mouvement proposés à la main : stock de départ, entrée, sortie, perte,
+  casse, correction en plus ou en moins. Vente, retour, achat et transferts
+  viennent des autres écrans.
+- Un stock négatif n'est possible qu'avec le droit `stock.allow_negative`, et la
+  trace le signale.
+- Une personne ne voit et n'utilise que les boutiques qui lui sont affectées :
+  un transfert vers une boutique non affectée se fait donc par le propriétaire.
+- Le filtre « stock bas » ignore la recherche et la catégorie.
+
+Reste de la phase 5 : import des quantités de départ depuis un fichier,
+annulation d'un inventaire ouvert (la base ne propose pas encore la fonction),
+nom de la personne dans l'historique, essai de bout en bout sur le vrai site.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter

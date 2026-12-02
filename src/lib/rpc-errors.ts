@@ -10,7 +10,8 @@ export function rpcMessage(error: DbError, fallback: string): string {
   const message = error.message ?? '';
   const written = message.length > 0 && !TECHNICAL.test(message);
   if (error.code === '23505') return 'Cet élément existe déjà.';
-  if (error.code === 'QP010' || error.code === '22023') return written ? message : fallback;
+  // Codes « QP… » : règles métier de nos fonctions SQL (stock insuffisant, inventaire clos…).
+  if (error.code === 'P0002' || error.code?.startsWith('QP') || error.code === '22023') return written ? message : fallback;
   if (error.code === '42501') return written ? message : 'Vous n’avez pas le droit de faire cette action.';
   return fallback;
 }
