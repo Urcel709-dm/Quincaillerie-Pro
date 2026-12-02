@@ -115,6 +115,29 @@ qu'une, la première), adresse e-mail des membres dans la liste (elle n'est pas
 lisible côté application), envoi automatique du lien par e-mail (il est copié ou
 partagé à la main), réglages de l'entreprise (nom légal, RCCM, logo) et appareils.
 
+**Phase 4 (2 décembre 2026), construite :** décision de l'utilisateur : **pas de
+TVA** pour démarrer (aucun taux ni montant de taxe dans le catalogue). Écrans
+`/categories` (créer, renommer, archiver), `/products` (liste avec recherche sur
+nom, référence, code-barres et marque, filtre par catégorie, produits archivés,
+pages de 40), `/products/new`, `/products/[id]` (fiche, prix de vente, prix
+d'achat, unités de vente comme « carton de 100 », archivage et remise en
+service) et `/products/import`. Sans nouvelle migration :
+
+- les prix sont saisis à la main, jamais calculés ; modifier un prix exige
+  `prices.edit` (la base le refuse sinon et garde l'historique) ;
+- le prix d'achat vit dans une table à part, lisible avec `products.view_cost` ;
+- rien ne se supprime : un produit ou une catégorie archivé disparaît des listes
+  et des ventes, mais garde son historique ;
+- l'import lit un **fichier CSV** (modèle téléchargeable, séparateur détecté,
+  UTF-8 ou Windows-1252), montre un aperçu et les lignes à corriger avant d'envoyer,
+  crée les catégories manquantes, **ajoute seulement** : un produit dont la
+  référence ou le code-barres existe déjà est ignoré et compté, aucun n'est modifié.
+  Au plus 1 000 lignes par import.
+
+Reste de la phase 4 : lecture directe des fichiers Excel (.xlsx), qui demande
+d'ajouter une bibliothèque (en attendant, « Enregistrer sous › CSV » dans Excel) ;
+import des quantités en stock, prévu avec la phase 5.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter
@@ -123,8 +146,8 @@ sur un projet vide avant le lancement, puis chaque trimestre.
 
 ## 5.6 Reste à concevoir ou à compléter
 
-- TVA (voir 5.1) ; facturation des abonnements ; assistance de la plateforme.
+- TVA (voir 5.1, écartée pour le démarrage) ; facturation des abonnements ; assistance de la plateforme.
 - Inscription soumise à validation (décision 2).
-- Import initial du catalogue et des stocks.
+- Import des stocks de départ (le catalogue s'importe depuis la phase 4).
 - Envoi des invitations par e-mail ou WhatsApp.
 - Export Excel et PDF des rapports ; comparaison entre boutiques à l'écran.
