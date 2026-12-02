@@ -69,7 +69,10 @@ export function AppShell({
       <div className="min-w-0 pb-20 md:pb-0">
         <header className="flex items-center justify-between gap-2 bg-sidebar px-4 py-2 text-sidebar-foreground md:hidden">
           <Brand size={28} />
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <InstallButton variant="ghost" size="sm" className="hover:bg-black/10" />
+            <ThemeToggle />
+          </div>
         </header>
         {banner}
         {notice ? <div className="bg-warning-muted px-4 py-2 text-sm text-warning">{notice}</div> : null}

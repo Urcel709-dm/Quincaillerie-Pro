@@ -72,7 +72,7 @@ function Body({ view }: { view: BannerView }) {
       return (
         <p className="text-sm">
           Le navigateur ne propose pas encore l’installation. Ouvrez son menu <strong>⋮</strong> puis{' '}
-          <strong>Installer l’application</strong>. Si elle est déjà installée, ouvrez-la depuis vos applications.
+          <strong>Installer l’application</strong> (et non « Ajouter à l’écran d’accueil », qui ne crée qu’un raccourci). Si un ancien raccourci existe, supprimez-le d’abord.
         </p>
       );
     case 'ios':
