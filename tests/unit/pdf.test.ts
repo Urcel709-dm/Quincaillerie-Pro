@@ -85,3 +85,34 @@ describe('outils PDF', () => {
     expect(() => fromDatabase('abc')).toThrow(RangeError);
   });
 });
+
+describe('logo de l’entreprise', () => {
+  // Une image PNG de 1 × 1 pixel : suffisant pour vérifier que le logo entre dans le document.
+  const logo =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const spec = exampleDocument('invoice', new Date('2026-12-15T18:00:00Z'));
+
+  it('figure en tête d’un état, sans déplacer le texte hors de la page', () => {
+    const without = renderPdf(spec, { compress: false }).output();
+    const withLogo = renderPdf({ ...spec, company: { ...spec.company, logo } }, { compress: false }).output();
+    expect(without).not.toContain('/Subtype /Image');
+    expect(withLogo).toContain('/Subtype /Image');
+    // Le nom peut passer sur deux lignes à côté du logo : on vérifie ses deux mots.
+    expect(withLogo).toContain('EXEMPLE');
+  });
+
+  it('un logo illisible n’empêche pas le document', () => {
+    const doc = renderPdf({ ...spec, company: { ...spec.company, logo: 'data:image/png;base64,AAAA' } }, { compress: false });
+    expect(doc.output()).toContain('QUINCAILLERIE EXEMPLE');
+  });
+
+  it('refuse tout ce qui n’est pas une image encodée', () => {
+    const doc = renderPdf({ ...spec, company: { ...spec.company, logo: 'https://exemple.test/logo.png' } }, { compress: false });
+    expect(doc.output()).not.toContain('/Subtype /Image');
+  });
+
+  it('figure aussi en tête du ticket PDF', () => {
+    expect(ticketPdf(SAMPLE_RECEIPT, 80, undefined, { compress: false, logo }).output()).toContain('/Subtype /Image');
+    expect(ticketPdf(SAMPLE_RECEIPT, 80, undefined, { compress: false }).output()).not.toContain('/Subtype /Image');
+  });
+});

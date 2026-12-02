@@ -36,6 +36,7 @@ const companyRow = z.object({
   phone: z.string().nullable(),
   address: z.string().nullable(),
   receipt_footer: z.string().nullable(),
+  logo_path: z.string().nullable(),
 });
 const branchRow = z.object({ id: z.uuid(), code: z.string(), name: z.string(), address: z.string().nullable(), phone: z.string().nullable() });
 
@@ -51,7 +52,7 @@ export async function loadOfflineProfile(branchId: string): Promise<ActionResult
   const [company, branch] = await Promise.all([
     supabase
       .from('organizations')
-      .select('name, legal_name, rccm, national_id, tax_number, phone, address, receipt_footer')
+      .select('name, legal_name, rccm, national_id, tax_number, phone, address, receipt_footer, logo_path')
       .eq('id', shop.organization.id)
       .maybeSingle(),
     supabase.from('branches').select('id, code, name, address, phone').eq('id', parsed.data).maybeSingle(),
@@ -76,6 +77,7 @@ export async function loadOfflineProfile(branchId: string): Promise<ActionResult
         phone: c.data.phone,
         address: c.data.address,
         footer: c.data.receipt_footer,
+        logo_path: c.data.logo_path,
       },
       branch: b.data,
       branches: shop.organization.branches,

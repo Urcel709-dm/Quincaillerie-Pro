@@ -5,6 +5,7 @@ import * as out from '@/lib/pdf/outputs';
 import { periodRange, type Period } from '@/lib/pdf/period';
 import type { ReportParams } from '@/lib/reports';
 import { createClient } from '@/lib/supabase/server';
+import { companyHeader } from '@/services/company-queries';
 
 // Données des rapports. Les chiffres viennent de la base : fonctions
 // `report_summary` / `report_product_sales` et vues `v_*`, toutes soumises au RLS
@@ -216,7 +217,8 @@ async function expensesFor(scope: Scope, period: Period): Promise<out.ExpenseRow
 export async function buildReport(params: ReportParams, scope: Omit<Scope, 'branchId'>, generatedAt: Date): Promise<PdfSpec> {
   const full: Scope = { ...scope, branchId: params.branchId };
   const branchName = params.branchId ? (scope.branches.find((branch) => branch.id === params.branchId)?.name ?? null) : 'Toutes les boutiques';
-  const context: out.Context = { company: { name: scope.organizationName }, branch: branchName, generatedAt, timeZone: TIME_ZONE };
+  const company = await companyHeader(scope.organizationId, scope.organizationName);
+  const context: out.Context = { company, branch: branchName, generatedAt, timeZone: TIME_ZONE };
   const period = periodRange(params.kind, params.date);
 
   switch (params.type) {

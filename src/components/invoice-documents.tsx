@@ -5,6 +5,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { PdfActions } from '@/components/pdf-actions';
 import { PrintTicket } from '@/components/print-ticket';
 import { Button } from '@/components/ui/button';
+import { resolveLogo } from '@/lib/offline/brand';
 import { pdfFileName } from '@/lib/pdf/save';
 import { printReceipt } from '@/lib/printer/print';
 import { columnsFor, parseProfile, readStoredProfile, subscribeProfile } from '@/lib/printer/profile';
@@ -42,12 +43,19 @@ export function InvoiceDocuments({
   const { run, pending, error } = useAction(print);
 
   const buildTicket = useCallback(
-    async () => (await import('@/lib/pdf/ticket')).ticketPdf(receipt, profile.width, banner),
+    async () => {
+      const logo = await resolveLogo(receipt.company.logo_path);
+      return (await import('@/lib/pdf/ticket')).ticketPdf(receipt, profile.width, banner, { logo });
+    },
     [receipt, profile.width, banner],
   );
   const buildInvoice = useCallback(async () => {
-    const [{ invoiceDocument }, { renderPdf }] = await Promise.all([import('@/lib/pdf/outputs'), import('@/lib/pdf/document')]);
-    return renderPdf(invoiceDocument(receipt, { generatedAt: new Date(), timeZone: 'Africa/Kinshasa', banner }));
+    const [{ invoiceDocument }, { renderPdf }, logo] = await Promise.all([
+      import('@/lib/pdf/outputs'),
+      import('@/lib/pdf/document'),
+      resolveLogo(receipt.company.logo_path),
+    ]);
+    return renderPdf(invoiceDocument(receipt, { generatedAt: new Date(), timeZone: 'Africa/Kinshasa', banner, logo }));
   }, [receipt, banner]);
 
   const columns = columnsFor(profile.width);

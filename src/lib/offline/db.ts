@@ -109,6 +109,8 @@ async function setMeta(key: string, value: unknown): Promise<void> {
 export const getProfile = () => getMeta<OfflineProfile>('profile');
 export const saveProfile = (profile: OfflineProfile) => setMeta('profile', profile);
 export const getDevice = () => getMeta<DeviceInfo>('device');
+export const getCachedLogo = (path: string) => getMeta<string>(`logo:${path}`);
+export const saveCachedLogo = (path: string, dataUrl: string) => setMeta(`logo:${path}`, dataUrl);
 export const saveDevice = (device: DeviceInfo) => setMeta('device', device);
 
 // ---------------------------------------------------------------------------

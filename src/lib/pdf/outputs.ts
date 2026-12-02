@@ -37,7 +37,10 @@ const CASH_KINDS: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------- Facture A4
-export function invoiceDocument(receipt: Receipt, context: Pick<Context, 'generatedAt' | 'timeZone' | 'banner'>): PdfSpec {
+export function invoiceDocument(
+  receipt: Receipt,
+  context: Pick<Context, 'generatedAt' | 'timeZone' | 'banner'> & { logo?: string | null },
+): PdfSpec {
   const sale = receipt.currency;
   const { company } = receipt;
   const meta: [string, string][] = [['N°', receipt.number]];
@@ -74,6 +77,7 @@ export function invoiceDocument(receipt: Receipt, context: Pick<Context, 'genera
       name: company.name, legalName: company.legal_name, address: receipt.branch.address ?? company.address,
       phone: receipt.branch.phone ?? company.phone, rccm: company.rccm, nationalId: company.national_id,
       taxNumber: company.tax_number,
+      logo: context.logo,
     },
     branch: receipt.branch.name,
     meta,

@@ -12,6 +12,7 @@ import { periodRange } from '@/lib/pdf/period';
 import { METHOD_LABELS, type PaymentMethod } from '@/lib/sales';
 import { pickBranch } from '@/lib/stock';
 import { EXPENSES_LIMIT, listExpenseCategories, listExpenses } from '@/services/expenses-queries';
+import { companyFields, getCompany } from '@/services/company-queries';
 import { requirePermission } from '@/services/session';
 
 export const metadata: Metadata = { title: 'Dépenses' };
@@ -39,6 +40,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const names = new Map(allCategories.map((category) => [category.id, category.name]));
   const categoryId = names.has(categoryParam) ? categoryParam : undefined;
   const { rows, truncated } = await listExpenses(branch.id, { from: period.from, to: period.to, categoryId });
+  const companyRow = await getCompany(organization.id);
+  const company = companyRow ? companyFields(companyRow) : { name: organization.name };
 
   const totals = { CDF: 0n, USD: 0n };
   for (const row of rows) if (!row.cancelled_at) totals[row.currency] += fromDatabase(row.amount);
@@ -123,7 +126,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               cancelled_at: row.cancelled_at,
             }))}
             period={period}
-            companyName={organization.name}
+            company={company}
+            logoPath={companyRow?.logo_path ?? null}
             branchName={branch.name}
           />
         </>

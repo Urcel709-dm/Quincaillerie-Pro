@@ -12,6 +12,8 @@ export type PdfCompany = {
   rccm?: string | null;
   nationalId?: string | null;
   taxNumber?: string | null;
+  /** Logo en « data URL » (PNG ou JPEG) ; imprimé en haut à gauche de l'en-tête. */
+  logo?: string | null;
 };
 
 export type PdfColumn = { header: string; align?: 'left' | 'right' };
@@ -67,6 +69,24 @@ export function pdfText(value: string): string {
   }).join('');
 }
 
+/**
+ * Dessine le logo dans le cadre donné, en gardant ses proportions. Renvoie la taille
+ * occupée, ou nul s'il n'y a pas de logo ou s'il est illisible.
+ */
+export function drawLogo(doc: jsPDF, logo: string | null | undefined, x: number, y: number, maxWidth: number, maxHeight: number, center = false) {
+  if (!logo || !logo.startsWith('data:image/')) return null;
+  try {
+    const props = doc.getImageProperties(logo);
+    const scale = Math.min(maxWidth / props.width, maxHeight / props.height);
+    const width = props.width * scale;
+    const height = props.height * scale;
+    doc.addImage(logo, props.fileType, center ? x + (maxWidth - width) / 2 : x, y, width, height, undefined, 'FAST');
+    return { width, height };
+  } catch {
+    return null;
+  }
+}
+
 const lastTableEnd = (doc: jsPDF) => (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY;
 
 export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
@@ -84,15 +104,23 @@ export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
   // En-tête : entreprise à gauche, titre et informations à droite.
   const half = (width - 2 * MARGIN) / 2 - 4;
   let left = MARGIN + 4;
+  const { company } = spec;
+  // Logo à gauche, coordonnées à sa droite. Un logo illisible n'empêche pas le document.
+  let textX = MARGIN;
+  let logoBottom = 0;
+  const logo = drawLogo(doc, company.logo, MARGIN, MARGIN, 38, 20);
+  if (logo) {
+    textX = MARGIN + logo.width + 4;
+    logoBottom = MARGIN + logo.height;
+  }
   const block = (text: string | null | undefined, size = 9, bold = false) => {
     if (!text) return;
     doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size);
-    for (const line of doc.splitTextToSize(pdfText(text), half) as string[]) {
-      doc.text(line, MARGIN, left);
+    for (const line of doc.splitTextToSize(pdfText(text), half - (textX - MARGIN)) as string[]) {
+      doc.text(line, textX, left);
       left += size * 0.45;
     }
   };
-  const { company } = spec;
   block(company.name, 14, true);
   if (company.legalName !== company.name) block(company.legalName);
   block(spec.branch);
@@ -114,7 +142,7 @@ export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
     }
   }
 
-  let y = Math.max(left, top) + 3;
+  let y = Math.max(left, top, logoBottom) + 3;
   if (spec.banner) {
     doc.setTextColor(168, 50, 42);
     write(`*** ${spec.banner} ***`, MARGIN, y + 2, 12, true);

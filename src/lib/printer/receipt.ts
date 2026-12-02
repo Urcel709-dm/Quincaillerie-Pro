@@ -12,6 +12,7 @@ export const receiptSchema = z.object({
   company: z.object({
     name: z.string(), legal_name: optionalText, rccm: optionalText, national_id: optionalText,
     tax_number: optionalText, phone: optionalText, address: optionalText, footer: optionalText,
+    logo_path: optionalText,
   }),
   branch: z.object({ name: z.string(), address: optionalText, phone: optionalText }),
   customer: z.object({ name: z.string(), phone: optionalText }).nullish(),

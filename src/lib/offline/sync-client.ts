@@ -17,6 +17,7 @@ import {
   type DeviceInfo,
   type OfflineProfile,
 } from '@/lib/offline/db';
+import { resolveLogo } from '@/lib/offline/brand';
 import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
 import { isNetworkError } from '@/lib/sync/model';
 import { loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/services/sync';
@@ -127,6 +128,8 @@ export async function prepareDevice(branchId: string, label: string): Promise<Pr
     await saveDevice(device);
   }
   await saveProfile(profile.data);
+  // Le logo est gardé sur l'appareil pour les reçus faits sans réseau.
+  void resolveLogo(profile.data.company.logo_path);
   await requestPersistence();
   return { ok: true, device, profile: profile.data };
 }
