@@ -30,12 +30,15 @@ export function AppShell({
   user,
   platformAdmin = false,
   notice,
+  banner,
   children,
 }: {
   granted: ReadonlySet<Permission>;
   user: ShellUser;
   platformAdmin?: boolean;
   notice?: React.ReactNode;
+  /** Bandeau permanent (synchronisation). */
+  banner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -68,6 +71,7 @@ export function AppShell({
           <Brand size={28} />
           <ThemeToggle />
         </header>
+        {banner}
         {notice ? <div className="bg-warning-muted px-4 py-2 text-sm text-warning">{notice}</div> : null}
         <main className="mx-auto max-w-5xl p-4 md:p-8">{children}</main>
       </div>

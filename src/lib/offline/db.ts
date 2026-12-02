@@ -1,0 +1,253 @@
+'use client';
+
+// Base locale (IndexedDB, via Dexie). Réservée au navigateur : `localDb()` est
+// appelée à la demande, jamais au chargement du module.
+//
+// La file d'attente (`outbox`) et les ventes locales ne sont JAMAIS vidées par une
+// mise à jour de schéma ni par une déconnexion : ce sont des ventes réelles.
+
+import Dexie, { type Table } from 'dexie';
+import type { Currency } from '@/lib/money';
+import type { Receipt } from '@/lib/printer/receipt';
+import {
+  fold,
+  mapRows,
+  toLocalCustomer,
+  toLocalProduct,
+  toLocalRate,
+  toLocalStock,
+  toLocalUnit,
+  type LocalCustomer,
+  type LocalProduct,
+  type LocalRate,
+  type LocalStock,
+  type LocalUnit,
+} from '@/lib/offline/rows';
+import type { Cursor, PullPage, PullStore, SyncStore } from '@/lib/sync/engine';
+import { estimatedStock, type OutboxOp } from '@/lib/sync/model';
+import type { CustomerChoice, SaleProduct } from '@/services/sales';
+
+export type LocalSaleRecord = {
+  saleId: string;
+  opId: string;
+  userId: string;
+  branchId: string;
+  number: string;
+  createdAt: number;
+  currency: Currency;
+  total: number;
+  receipt: Receipt;
+};
+
+/** Ce qu'il faut savoir hors ligne : qui, quelle boutique, quels droits, quelle entreprise. */
+export type OfflineProfile = {
+  userId: string;
+  userName: string;
+  organizationId: string;
+  company: Receipt['company'];
+  branch: { id: string; code: string; name: string; address: string | null; phone: string | null };
+  branches: { id: string; code: string; name: string }[];
+  flags: { canPay: boolean; canOverride: boolean; canDiscount: boolean; canCredit: boolean };
+  savedAt: number;
+};
+
+export type DeviceInfo = { id: string; code: string; branchId: string };
+
+type MetaRow = { key: string; value: unknown };
+
+class LocalDb extends Dexie {
+  products!: Table<LocalProduct, string>;
+  productUnits!: Table<LocalUnit, string>;
+  branchProducts!: Table<LocalStock, string>;
+  customers!: Table<LocalCustomer, string>;
+  exchangeRates!: Table<LocalRate, string>;
+  outbox!: Table<OutboxOp, string>;
+  localSales!: Table<LocalSaleRecord, string>;
+  meta!: Table<MetaRow, string>;
+
+  constructor() {
+    super('quincaillerie-pro');
+    this.version(1).stores({
+      products: 'id, barcode, sku',
+      productUnits: 'id, productId',
+      branchProducts: 'key, productId, branchId',
+      customers: 'id',
+      exchangeRates: 'id, effectiveAt',
+      outbox: 'opId, userId, state, createdAt',
+      localSales: 'saleId, userId, createdAt',
+      meta: 'key',
+    });
+  }
+}
+
+let instance: LocalDb | null = null;
+export function localDb(): LocalDb {
+  instance ??= new LocalDb();
+  return instance;
+}
+
+/** Demande au navigateur de ne pas effacer la base locale quand l'espace manque. */
+export async function requestPersistence(): Promise<void> {
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    // Refusé ou indisponible : la base reste utilisable.
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Méta-données
+// ---------------------------------------------------------------------------
+
+async function getMeta<T>(key: string): Promise<T | undefined> {
+  return (await localDb().meta.get(key))?.value as T | undefined;
+}
+async function setMeta(key: string, value: unknown): Promise<void> {
+  await localDb().meta.put({ key, value });
+}
+
+export const getProfile = () => getMeta<OfflineProfile>('profile');
+export const saveProfile = (profile: OfflineProfile) => setMeta('profile', profile);
+export const getDevice = () => getMeta<DeviceInfo>('device');
+export const saveDevice = (device: DeviceInfo) => setMeta('device', device);
+
+// ---------------------------------------------------------------------------
+//  File d'attente (SyncStore)
+// ---------------------------------------------------------------------------
+
+export const outboxStore: SyncStore = {
+  listOps: () => localDb().outbox.toArray(),
+  putOps: async (ops) => {
+    await localDb().outbox.bulkPut(ops);
+  },
+};
+
+export const listOutbox = (): Promise<OutboxOp[]> => localDb().outbox.orderBy('createdAt').toArray();
+
+/** Remet une opération en conflit ou refusée dans la file (bouton « Relancer »). */
+export async function retryOp(opId: string): Promise<void> {
+  const op = await localDb().outbox.get(opId);
+  if (op && (op.state === 'conflict' || op.state === 'rejected')) {
+    await localDb().outbox.put({ ...op, state: 'pending', errorCode: null, lastError: null });
+  }
+}
+
+/** Les ventes déjà synchronisées n'ont plus besoin de rester dans la file : on garde le reçu. */
+export async function pruneSynced(olderThanMs = 7 * 24 * 3600 * 1000): Promise<void> {
+  const limit = Date.now() - olderThanMs;
+  await localDb().outbox.where('state').equals('synced').and((op) => op.createdAt < limit).delete();
+}
+
+// ---------------------------------------------------------------------------
+//  Descendant : le catalogue (PullStore)
+// ---------------------------------------------------------------------------
+
+export function pullStore(branchId: string): PullStore {
+  const cursorKey = `cursor:${branchId}`;
+  return {
+    async getCursor(): Promise<Cursor> {
+      return (await getMeta<Cursor>(cursorKey)) ?? { xid: '0', seq: 0 };
+    },
+    async applyPage(page: PullPage) {
+      const db = localDb();
+      // Lignes et curseur dans une même transaction : aucun curseur ne devance les données.
+      await db.transaction('rw', [db.products, db.productUnits, db.branchProducts, db.customers, db.exchangeRates, db.meta], async () => {
+        await db.products.bulkPut(mapRows(page.products, toLocalProduct));
+        await db.productUnits.bulkPut(mapRows(page.product_units, toLocalUnit));
+        await db.branchProducts.bulkPut(mapRows(page.branch_products, toLocalStock));
+        await db.customers.bulkPut(mapRows(page.customers, toLocalCustomer));
+        await db.exchangeRates.bulkPut(mapRows(page.exchange_rates, toLocalRate));
+        await db.meta.put({ key: cursorKey, value: { xid: page.after_xid, seq: page.after_seq } satisfies Cursor });
+      });
+    },
+  };
+}
+
+export async function catalogReady(branchId: string): Promise<boolean> {
+  return (await getMeta<Cursor>(`cursor:${branchId}`)) !== undefined;
+}
+
+// ---------------------------------------------------------------------------
+//  Lectures pour la caisse hors ligne
+// ---------------------------------------------------------------------------
+
+export async function latestRate(): Promise<LocalRate | null> {
+  const [latest] = await localDb().exchangeRates.orderBy('effectiveAt').reverse().limit(1).toArray();
+  return latest ?? null;
+}
+
+export async function searchProductsLocal(branchId: string, query: string): Promise<SaleProduct[]> {
+  const db = localDb();
+  const term = fold(query.trim());
+  if (!term) return [];
+  const matches = await db.products
+    .filter((product) => !product.archived && (product.search.includes(term) || product.barcode === query.trim() || product.sku === query.trim()))
+    .limit(40)
+    .toArray();
+  matches.sort((a, b) => Number(b.barcode === query.trim() || b.sku === query.trim()) - Number(a.barcode === query.trim() || a.sku === query.trim()) || a.name.localeCompare(b.name));
+  const top = matches.slice(0, 10);
+  const ids = top.map((product) => product.id);
+  const [stocks, units, ops] = await Promise.all([
+    db.branchProducts.where('key').anyOf(ids.map((id) => `${branchId}:${id}`)).toArray(),
+    db.productUnits.where('productId').anyOf(ids).toArray(),
+    db.outbox.toArray(),
+  ]);
+  const stockOf = new Map(stocks.map((row) => [row.productId, row]));
+  return top.map((product) => {
+    const stock = stockOf.get(product.id);
+    const own = stock?.price != null && stock.currency != null;
+    return {
+      id: product.id,
+      name: product.name,
+      sku: product.sku,
+      unit: product.unit,
+      decimals: product.decimals,
+      price: own ? (stock?.price ?? null) : product.price,
+      currency: own ? (stock?.currency ?? product.currency) : product.currency,
+      stock: estimatedStock(stock?.quantity ?? 0, product.id, ops),
+      units: units
+        .filter((unit) => unit.productId === product.id && !unit.archived)
+        .sort((a, b) => Number(a.factor) - Number(b.factor))
+        .map((unit) => ({ id: unit.id, label: unit.label, factor: unit.factor, price: unit.price, currency: unit.currency })),
+    };
+  });
+}
+
+export async function searchCustomersLocal(query: string): Promise<CustomerChoice[]> {
+  const term = fold(query.trim());
+  if (!term) return [];
+  const rows = await localDb().customers.filter((customer) => !customer.archived && customer.search.includes(term)).limit(8).toArray();
+  return rows.map((customer) => ({ id: customer.id, name: customer.name, phone: customer.phone }));
+}
+
+// ---------------------------------------------------------------------------
+//  Écriture d'une vente locale (une seule transaction)
+// ---------------------------------------------------------------------------
+
+/** Prochain numéro de la série de cet appareil. À appeler dans la transaction d'écriture. */
+export async function nextCounter(): Promise<number> {
+  const db = localDb();
+  const current = ((await db.meta.get('counter'))?.value as number | undefined) ?? 0;
+  await db.meta.put({ key: 'counter', value: current + 1 });
+  return current + 1;
+}
+
+/**
+ * Écrit en une fois : le compteur, la ligne de file d'attente et la vente locale
+ * (reçu). Si une étape échoue, rien n'est écrit.
+ */
+export async function commitLocalSale(
+  build: (counter: number) => { op: OutboxOp; sale: LocalSaleRecord },
+): Promise<{ op: OutboxOp; sale: LocalSaleRecord }> {
+  const db = localDb();
+  return db.transaction('rw', [db.meta, db.outbox, db.localSales], async () => {
+    const counter = await nextCounter();
+    const result = build(counter);
+    await db.outbox.put(result.op);
+    await db.localSales.put(result.sale);
+    return result;
+  });
+}
+
+export const listLocalSales = (userId: string): Promise<LocalSaleRecord[]> =>
+  localDb().localSales.where('userId').equals(userId).reverse().sortBy('createdAt');

@@ -1,4 +1,6 @@
 import { AppShell } from '@/components/app-shell';
+import { SyncBanner } from '@/components/sync-banner';
+import { SyncProvider } from '@/components/sync-provider';
 import { permissionsOf } from '@/lib/access';
 import { ROLE_LABELS } from '@/lib/permissions';
 import { requireShopAccess } from '@/services/session';
@@ -8,13 +10,21 @@ import { requireShopAccess } from '@/services/session';
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const { access, organization } = await requireShopAccess();
   return (
-    <AppShell
-      granted={permissionsOf(organization)}
-      platformAdmin={access.platform_admin}
-      user={{ name: access.user.full_name, role: ROLE_LABELS[organization.role], organization: organization.name }}
-      notice={organization.status === 'suspended' ? 'Entreprise suspendue : consultation seule.' : undefined}
+    <SyncProvider
+      userId={access.user.id}
+      branchId={organization.branches[0]?.id}
+      canSell={organization.permissions.includes('sales.create')}
+      deviceLabel={(access.user.full_name || 'Appareil').slice(0, 80)}
     >
-      {children}
-    </AppShell>
+      <AppShell
+        granted={permissionsOf(organization)}
+        platformAdmin={access.platform_admin}
+        user={{ name: access.user.full_name, role: ROLE_LABELS[organization.role], organization: organization.name }}
+        notice={organization.status === 'suspended' ? 'Entreprise suspendue : consultation seule.' : undefined}
+        banner={<SyncBanner />}
+      >
+        {children}
+      </AppShell>
+    </SyncProvider>
   );
 }

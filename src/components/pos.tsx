@@ -2,10 +2,13 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { AppLink } from '@/components/app-link';
+import { InvoiceDocuments } from '@/components/invoice-documents';
 import { SaleReceipt } from '@/components/sale-receipt';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatMoney, parseAmount, toDecimalString, type Currency } from '@/lib/money';
+import type { Receipt } from '@/lib/printer/receipt';
+import { isNetworkError } from '@/lib/sync/model';
 import {
   METHOD_LABELS,
   PAYMENT_METHODS,
@@ -26,6 +29,52 @@ import {
   type SaleProduct,
   type SaleResult,
 } from '@/services/sales';
+
+/** Une vente prête à être enregistrée, quel que soit l'endroit (serveur ou file de l'appareil). */
+export type PosSaleInput = {
+  saleId: string;
+  idempotencyKey: string;
+  draftId?: string;
+  branchId: string;
+  currency: Currency;
+  customer?: CustomerChoice;
+  dueDate?: string;
+  discount?: string;
+  items: { productId: string; unitId?: string; name: string; unitLabel: string; factor: number; quantity: string; unitPrice: string }[];
+  payments: { kind: 'payment' | 'change'; method: PaymentMethod; currency: Currency; amount: string; reference?: string }[];
+};
+
+export type PosOutcome = {
+  error?: string;
+  sale?: NonNullable<SaleResult['sale']>;
+  /** Reçu provisoire d'une vente gardée sur l'appareil en attendant le réseau. */
+  receipt?: Receipt;
+};
+
+/** Où chercher les produits et clients, et où enregistrer la vente. */
+export type PosAdapter = {
+  searchProducts: (branchId: string, query: string) => Promise<SaleProduct[]>;
+  searchCustomers: (query: string) => Promise<CustomerChoice[]>;
+  createSale: (input: PosSaleInput) => Promise<PosOutcome>;
+};
+
+const serverAdapter: PosAdapter = {
+  searchProducts: searchSaleProducts,
+  searchCustomers,
+  createSale: (input) =>
+    createSale({
+      saleId: input.saleId,
+      idempotencyKey: input.idempotencyKey,
+      draftId: input.draftId,
+      branchId: input.branchId,
+      currency: input.currency,
+      customerId: input.customer?.id,
+      dueDate: input.dueDate,
+      discount: input.discount,
+      items: input.items.map((item) => ({ productId: item.productId, unitId: item.unitId, quantity: item.quantity, unitPrice: item.unitPrice })),
+      payments: input.payments.map((payment) => ({ ...payment, reference: payment.reference })),
+    }),
+};
 
 export type DraftView = {
   id: string;
@@ -59,6 +108,12 @@ type Props = {
   canCredit: boolean;
   openCash: Currency[];
   drafts: DraftView[];
+  /** Caisse hors ligne : recherche et enregistrement sur l'appareil. Sans lui, tout passe par le serveur. */
+  adapter?: PosAdapter;
+  /** Recherche de secours quand le réseau manque (caisse en ligne). */
+  fallback?: Pick<PosAdapter, 'searchProducts' | 'searchCustomers'>;
+  /** Garde la vente sur l'appareil quand le réseau manque en plein encaissement. */
+  queueSale?: (input: PosSaleInput) => Promise<PosOutcome>;
 };
 
 const input =
@@ -68,7 +123,9 @@ const newKey = () => crypto.randomUUID();
 const money = (value: bigint, currency: Currency) => formatMoney(value, currency);
 const text = (minor: bigint) => toDecimalString(minor).replace('.', ',');
 
-export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount, canCredit, openCash, drafts }: Props) {
+export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount, canCredit, openCash, drafts, adapter, fallback, queueSale }: Props) {
+  const backend = adapter ?? serverAdapter;
+  const offlineMode = adapter !== undefined;
   const rate = rateFrom(rateText);
   const [currency, setCurrency] = useState<Currency>('CDF');
   const [lines, setLines] = useState<Line[]>([]);
@@ -82,6 +139,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
   const [ids, setIds] = useState(() => ({ sale: newKey(), key: newKey() }));
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<NonNullable<SaleResult['sale']> | null>(null);
+  const [localReceipt, setLocalReceipt] = useState<Receipt | null>(null);
   const [pending, start] = useTransition();
 
   // --- calculs -------------------------------------------------------------
@@ -116,7 +174,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
     let current = true;
     const timer = setTimeout(() => {
       startSearch(async () => {
-        const found = await searchSaleProducts(branchId, query);
+        const found = await backend.searchProducts(branchId, query).catch(() => (fallback ? fallback.searchProducts(branchId, query) : []));
         if (current) setResults(found);
       });
     }, 250);
@@ -124,7 +182,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
       current = false;
       clearTimeout(timer);
     };
-  }, [term, branchId]);
+  }, [term, branchId, backend, fallback]);
 
   function addProduct(product: SaleProduct, unitId?: string) {
     const unit = product.units.find((entry) => entry.id === unitId);
@@ -170,7 +228,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
     let current = true;
     const timer = setTimeout(() => {
       startCustomer(async () => {
-        const found = await searchCustomers(query);
+        const found = await backend.searchCustomers(query).catch(() => (fallback ? fallback.searchCustomers(query) : []));
         if (current) setCustomerResults(found);
       });
     }, 250);
@@ -178,7 +236,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
       current = false;
       clearTimeout(timer);
     };
-  }, [customerTerm]);
+  }, [customerTerm, backend, fallback]);
 
   // --- actions -----------------------------------------------------------------
   function reset() {
@@ -191,6 +249,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
     setLabel('');
     setMessage(null);
     setDone(null);
+    setLocalReceipt(null);
     setIds({ sale: newKey(), key: newKey() });
   }
 
@@ -221,7 +280,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
           : 'Le paiement est incomplet. Vous n’avez pas le droit de vendre à crédit.',
       );
     }
-    const paymentsOut = [
+    const paymentsOut: PosSaleInput['payments'] = [
       ...parsedPayments.map((payment) => ({
         kind: 'payment' as const,
         method: payment.method,
@@ -229,30 +288,43 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
         amount: toDecimalString(payment.minor ?? 0n),
         reference: payment.reference || undefined,
       })),
-      ...(change > 0n
-        ? [{ kind: 'change' as const, method: 'cash' as const, currency, amount: toDecimalString(change), reference: undefined }]
-        : []),
+      ...(change > 0n ? [{ kind: 'change' as const, method: 'cash' as const, currency, amount: toDecimalString(change) }] : []),
     ];
+    const input: PosSaleInput = {
+      saleId: ids.sale,
+      idempotencyKey: ids.key,
+      draftId,
+      branchId,
+      currency,
+      customer: customer ?? undefined,
+      dueDate: remaining > 0n && dueDate ? dueDate : undefined,
+      discount: discount ? toDecimalString(discount) : undefined,
+      items: lines.map((line, index) => ({
+        productId: line.productId,
+        unitId: line.unitId,
+        name: line.name,
+        unitLabel: line.unitLabel,
+        factor: line.factor ?? 1,
+        quantity: line.quantity,
+        unitPrice: toDecimalString(parsedLines[index]?.price ?? 0n),
+      })),
+      payments: paymentsOut,
+    };
     start(async () => {
-      const result = await createSale({
-        saleId: ids.sale,
-        idempotencyKey: ids.key,
-        draftId,
-        branchId,
-        currency,
-        customerId: customer?.id,
-        dueDate: remaining > 0n && dueDate ? dueDate : undefined,
-        discount: discount ? toDecimalString(discount) : undefined,
-        items: lines.map((line, index) => ({
-          productId: line.productId,
-          unitId: line.unitId,
-          quantity: line.quantity,
-          unitPrice: toDecimalString(parsedLines[index]?.price ?? 0n),
-        })),
-        payments: paymentsOut,
-      });
-      if (result.sale) setDone(result.sale);
-      else setMessage(result.error ?? 'La vente n’a pas pu être enregistrée.');
+      let result: PosOutcome;
+      try {
+        result = await backend.createSale(input);
+      } catch (error) {
+        // Le réseau a lâché en plein encaissement : la vente est gardée sur l'appareil, rien ne se perd.
+        result =
+          queueSale && isNetworkError(error)
+            ? await queueSale(input)
+            : { error: 'La vente n’a pas pu être enregistrée. Vérifiez la connexion et réessayez : si elle a déjà été prise en compte, rien ne sera doublé.' };
+      }
+      if (result.sale) {
+        setLocalReceipt(result.receipt ?? null);
+        setDone(result.sale);
+      } else setMessage(result.error ?? 'La vente n’a pas pu être enregistrée.');
     });
   }
 
@@ -285,7 +357,12 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
   if (done) {
     return (
       <Card className="space-y-4" role="status">
-        <h2 className="text-xl font-bold">Vente {done.number} enregistrée</h2>
+        <h2 className="text-xl font-bold">Vente {done.number} {localReceipt ? 'gardée sur l’appareil' : 'enregistrée'}</h2>
+        {localReceipt ? (
+          <p className="rounded-lg bg-warning-muted px-3 py-2 text-sm text-warning">
+            Elle sera envoyée dès que le réseau reviendra. Ce numéro est provisoire : le numéro définitif sera attribué à l’envoi.
+          </p>
+        ) : null}
         {done.duplicate ? <p className="text-sm text-muted-foreground">Cette vente avait déjà été enregistrée : rien n’a été doublé.</p> : null}
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
           <div><dt className="text-muted-foreground">Total</dt><dd className="font-semibold">{money(parseAmount(done.total) ?? 0n, done.currency)}</dd></div>
@@ -293,10 +370,10 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
           <div><dt className="text-muted-foreground">Reste dû</dt><dd className="font-semibold">{money(parseAmount(done.balance) ?? 0n, done.currency)}</dd></div>
         </dl>
         {change > 0n ? <p className="text-lg font-bold">Monnaie rendue : {money(change, done.currency)}</p> : null}
-        <SaleReceipt saleId={done.id} />
+        {localReceipt ? <InvoiceDocuments receipt={localReceipt} /> : <SaleReceipt saleId={done.id} />}
         <div className="flex flex-wrap gap-2">
           <Button onClick={reset}>Nouvelle vente</Button>
-          <Button asChild variant="outline"><AppLink href={`/sales/${done.id}`}>Voir la vente</AppLink></Button>
+          {localReceipt ? null : <Button asChild variant="outline"><AppLink href={`/sales/${done.id}`}>Voir la vente</AppLink></Button>}
         </div>
       </Card>
     );
@@ -581,11 +658,11 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
             </Button>
           ) : null}
           <div className="flex flex-wrap items-end gap-2">
-            <div>
+            {offlineMode ? null : <div>
               <label htmlFor="pos-label" className="block text-xs font-medium">Nom du panier (facultatif)</label>
               <input id="pos-label" value={label} onChange={(event) => setLabel(event.target.value)} className={`${input} w-48`} />
-            </div>
-            <Button variant="outline" onClick={hold} disabled={pending}>Mettre en attente</Button>
+            </div>}
+            {offlineMode ? null : <Button variant="outline" onClick={hold} disabled={pending}>Mettre en attente</Button>}
           </div>
           <Button variant="ghost" onClick={reset} disabled={pending}>Vider le panier</Button>
         </div>

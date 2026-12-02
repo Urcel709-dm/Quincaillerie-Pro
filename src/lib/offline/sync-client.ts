@@ -1,0 +1,153 @@
+'use client';
+
+// Colle entre la base locale, le moteur de synchro et les actions serveur.
+// Tout ce qui touche au réseau passe par `src/services/sync.ts`.
+
+import {
+  catalogReady,
+  getDevice,
+  getProfile,
+  localDb,
+  outboxStore,
+  pruneSynced,
+  pullStore,
+  requestPersistence,
+  saveDevice,
+  saveProfile,
+  type DeviceInfo,
+  type OfflineProfile,
+} from '@/lib/offline/db';
+import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
+import { isNetworkError } from '@/lib/sync/model';
+import { loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/services/sync';
+
+class SyncFailure extends Error {
+  constructor(
+    message: string,
+    readonly signIn = false,
+  ) {
+    super(message);
+  }
+}
+
+export type SyncOutcome = {
+  push: PushReport | null;
+  pulledRows: number;
+  /** Raison lisible de l'échec, sinon null. */
+  error: string | null;
+  /** La session a expiré : se reconnecter avec ce compte. */
+  signIn: boolean;
+  /** Pas d'appareil préparé : rien à synchroniser. */
+  noDevice: boolean;
+};
+
+const NO_NETWORK = 'Pas de réseau : la synchronisation reprendra dès son retour.';
+
+/**
+ * Envoie la file de `userId` puis met le catalogue à jour. Ne lève jamais d'erreur :
+ * le résultat dit ce qui s'est passé. Rien n'est perdu en cas d'échec.
+ */
+export async function runSync(userId: string): Promise<SyncOutcome> {
+  const device = await getDevice();
+  if (!device) return { push: null, pulledRows: 0, error: null, signIn: false, noDevice: true };
+
+  const state: { failure: SyncFailure | null } = { failure: null };
+  let push: PushReport | null = null;
+  try {
+    push = await pushOutbox(
+      outboxStore,
+      {
+        push: async (ops) => {
+          const result = await pushOperations({ deviceId: device.id, userId, ops });
+          if (!result.ok) {
+            state.failure = new SyncFailure(result.error, result.signIn);
+            throw state.failure;
+          }
+          return result.data;
+        },
+      },
+      userId,
+    );
+  } catch (error) {
+    // pushOutbox ne laisse pas passer d'erreur ; garde-fou.
+    state.failure ??= new SyncFailure(isNetworkError(error) ? NO_NETWORK : 'Envoi impossible pour le moment.');
+  }
+  if (push?.networkError && !state.failure) state.failure = new SyncFailure(NO_NETWORK);
+  if (state.failure) {
+    const f = state.failure;
+    return { push, pulledRows: 0, error: f.message, signIn: f.signIn, noDevice: false };
+  }
+
+  let pulledRows = 0;
+  try {
+    const result = await pullChanges(pullStore(device.branchId), {
+      pull: async (cursor) => {
+        const page = await pullCatalog({ branchId: device.branchId, xid: cursor.xid, seq: cursor.seq });
+        if (!page.ok) throw new SyncFailure(page.error, page.signIn);
+        return page.data satisfies PullPage;
+      },
+    });
+    pulledRows = result.rows;
+  } catch (error) {
+    const signIn = error instanceof SyncFailure && error.signIn;
+    const message = error instanceof SyncFailure ? error.message : isNetworkError(error) ? NO_NETWORK : 'Mise à jour du catalogue impossible pour le moment.';
+    return { push, pulledRows, error: message, signIn, noDevice: false };
+  }
+  await pruneSynced();
+  return { push, pulledRows, error: null, signIn: false, noDevice: false };
+}
+
+export type PrepareResult = { ok: true; device: DeviceInfo; profile: OfflineProfile } | { ok: false; error: string };
+
+const unsentCount = async (): Promise<number> =>
+  localDb().outbox.filter((op) => op.state === 'pending' || op.state === 'syncing' || op.state === 'conflict' || op.state === 'rejected').count();
+
+/**
+ * Prépare l'appareil pour une boutique : enregistrement, profil (entreprise, droits) et
+ * catalogue. À faire en ligne. Refusé tant que des ventes d'une autre boutique attendent.
+ */
+export async function prepareDevice(branchId: string, label: string): Promise<PrepareResult> {
+  const profile = await loadOfflineProfile(branchId).catch(() => null);
+  if (!profile) return { ok: false, error: NO_NETWORK };
+  if (!profile.ok) return { ok: false, error: profile.error };
+
+  let device = await getDevice();
+  if (device && device.branchId !== branchId) {
+    if ((await unsentCount()) > 0) {
+      return { ok: false, error: 'Des ventes de l’autre boutique attendent encore : envoyez-les (ou faites-les arbitrer) avant de changer de boutique.' };
+    }
+    device = undefined;
+  }
+  if (!device) {
+    const id = crypto.randomUUID();
+    const registered = await registerDevice({ deviceId: id, branchId, label, platform: 'web' }).catch(() => null);
+    if (!registered) return { ok: false, error: NO_NETWORK };
+    if (!registered.ok) return { ok: false, error: registered.error };
+    device = { id, code: registered.data.code, branchId };
+    await saveDevice(device);
+  }
+  await saveProfile(profile.data);
+  await requestPersistence();
+  return { ok: true, device, profile: profile.data };
+}
+
+export { catalogReady, getDevice, getProfile };
+
+/**
+ * Fait charger la caisse hors ligne par le navigateur (le service worker la garde),
+ * avec ses fichiers : sans cela, la page ne s'ouvrirait pas sans réseau.
+ */
+export async function warmOfflinePage(): Promise<void> {
+  try {
+    const response = await fetch('/offline-pos', { credentials: 'same-origin' });
+    if (!response.ok || response.redirected) return;
+    const html = await response.text();
+    const found = new Set<string>();
+    for (const match of html.matchAll(/(?:\/_next\/)?(static\/(?:chunks|css|media)\/[^"'\\s)<>]+)/g)) {
+      found.add(`/_next/${match[1]}`);
+    }
+    await Promise.all([...found].map((path) => fetch(path).catch(() => undefined)));
+  } catch {
+    // Sans réseau : ce sera refait à la prochaine ouverture en ligne.
+  }
+}

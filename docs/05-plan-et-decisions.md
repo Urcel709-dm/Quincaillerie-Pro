@@ -272,6 +272,48 @@ L'application **ne calcule aucun montant** : elle met en forme ce que la base re
 - **Excel `.xlsx` : pas encore.** Il demande d'ajouter une bibliothèque ; le CSV
   couvre le besoin en attendant. À décider avec l'utilisateur.
 
+### Phase 11 : hors connexion et synchronisation
+
+Aucune migration : tout repose sur `register_device`, `sync_push`, `sync_pull` et
+`resolve_sync_operation` (phase 1). Conception : [03-hors-connexion.md](03-hors-connexion.md).
+
+- **Base locale (Dexie)** : catalogue de la boutique (produits, unités, stocks, clients,
+  taux), file d'attente `outbox`, ventes locales (reçu), curseur. Aucun prix d'achat.
+  Les lignes et le curseur s'écrivent dans une seule transaction ; la file n'est jamais
+  vidée (ni par une mise à jour, ni par une déconnexion). Demande de stockage
+  persistant au navigateur.
+- **Moteur** (`src/lib/sync`) : fonctions pures testées sans navigateur — lots de
+  200 dans l'ordre de création, panne de réseau = rien ne bouge (pas de tentative
+  comptée), réponse manquante = reste en attente (jamais « synchronisée » sans preuve),
+  conflit/refus = conservé avec son motif, `retry` du serveur ne boucle pas, file
+  par utilisateur (jamais envoyée avec la session d'un autre : contrôlé aussi côté serveur).
+- **Vente hors ligne** : reçu provisoire (numéro = code de l'appareil + compteur,
+  p. ex. `A1-000012`), imprimable comme un reçu normal ; l'identifiant de l'opération
+  est celui de la vente, donc l'enregistrer deux fois ne la double pas. Le numéro
+  définitif est attribué à l'envoi.
+- **Deux chemins** : `/pos` (en ligne) bascule seul sur la copie locale si le réseau
+  lâche en plein encaissement ; `/offline-pos` est une page sans donnée serveur,
+  gardée par le service worker, qui s'ouvre sans réseau. L'appareil se prépare seul à
+  la première ouverture en ligne (enregistrement, profil, catalogue) pour la première
+  boutique de la personne ; `/sync` permet de le préparer pour une autre boutique
+  (refusé tant que des opérations d'une autre boutique attendent).
+- **Stock** affiché = stock reçu − ventes encore à envoyer (annoncé « estimé »).
+- **`/sync`** : état de l'appareil, liste des opérations avec motif et **Relancer** ;
+  les responsables (`sync.resolve`) arbitrent les conflits côté serveur
+  (réessayer, accepter par dérogation, abandonner) avec un commentaire obligatoire.
+  Bandeau permanent : hors ligne, en attente, en échec. La déconnexion prévient s'il
+  reste des opérations.
+- Service worker (`qp-shell-v2`) : fichiers `/_next/static/` en cache d'abord,
+  `/offline-pos` réseau d'abord puis copie ; aucune API ni donnée en cache.
+- **Limites connues** : seules les ventes (`sale.create`) sont gardées hors ligne par
+  l'interface ; règlement de crédit, dépense et client hors ligne sont prévus par le
+  serveur mais pas encore par les écrans. Une seule boutique par appareil à la fois.
+  La caisse hors ligne ne vérifie pas la session de caisse (le serveur le fera à
+  l'envoi). Les PDF chargés à la demande ne s'impriment hors ligne que s'ils ont déjà
+  été ouverts en ligne. **Non essayé de bout en bout sur le vrai site** : le comportement
+  sans réseau doit être vérifié sur un téléphone (ouvrir la caisse en ligne, couper
+  le réseau, vendre, rétablir).
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter

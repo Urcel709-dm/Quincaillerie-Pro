@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { AppLink } from '@/components/app-link';
 import { BranchTabs } from '@/components/branch-tabs';
-import { Pos, type DraftView } from '@/components/pos';
+import type { DraftView } from '@/components/pos';
+import { PosConnected } from '@/components/pos-connected';
 import { Badge } from '@/components/ui/badge';
 import { findScreen } from '@/lib/navigation';
 import { pickBranch } from '@/lib/stock';
@@ -54,6 +55,9 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
           <AppLink href={`/cash-register?branch=${branch.id}`} className="font-semibold underline">Ouvrir une caisse</AppLink>
         </p>
       ) : null}
+      <p className="text-sm text-muted-foreground">
+        Sans réseau, la caisse reste utilisable : <AppLink href="/offline-pos" className="font-semibold underline">ouvrir la caisse hors ligne</AppLink> (à ouvrir une fois avec du réseau pour la préparer).
+      </p>
       {!rate ? (
         <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
           Aucun taux de change enregistré : on ne peut vendre ou encaisser que dans la devise des prix du catalogue.
@@ -62,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
           ) : null}
         </p>
       ) : null}
-      <Pos
+      <PosConnected
         key={branch.id}
         branchId={branch.id}
         rate={rate}
