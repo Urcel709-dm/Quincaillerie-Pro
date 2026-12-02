@@ -101,6 +101,20 @@ phase 10 (tous les états en PDF ; l'export Excel reste à faire) et de la phase
 La phase 6 ouvre et clôture la caisse avant la phase 9 : une vente en espèces
 exige une session ouverte.
 
+**Phase 3 (2 décembre 2026), construit :** écrans `/branches` (créer, modifier,
+fermer une boutique), `/employees` (inviter par lien, annuler une invitation,
+changer rôle, accès et boutiques d'un membre), `/invitation/[token]` (accepter
+après connexion ou inscription avec la même adresse) et `/settings` (matrice des
+droits par rôle, réservée au propriétaire). Les écrans appellent la base par la
+couche `services` ; les règles (un propriétaire toujours présent, aucun
+changement de son propre accès, un gérant ne gère que caissiers et vendeurs de
+ses boutiques) restent dans les fonctions SQL existantes, sans nouvelle migration.
+
+Reste de la phase 3 : choix entre plusieurs entreprises (une personne n'en voit
+qu'une, la première), adresse e-mail des membres dans la liste (elle n'est pas
+lisible côté application), envoi automatique du lien par e-mail (il est copié ou
+partagé à la main), réglages de l'entreprise (nom légal, RCCM, logo) et appareils.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter

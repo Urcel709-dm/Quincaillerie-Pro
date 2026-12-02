@@ -56,17 +56,19 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (!supabase) return { error: NOT_CONFIGURED, values };
 
   const { fullName, companyName, phone, email, password } = parsed.data;
+  // Une personne invitée revient sur son lien d'invitation, pas sur « en attente ».
+  const next = safeNext(form.get('next')) ?? '/pending';
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { full_name: fullName, company_name: companyName, phone },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/pending`,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: signUpMessage(error), values };
   // Avec la confirmation d'adresse activée, aucune session n'est ouverte avant le clic sur le lien.
-  if (data.session) redirect('/pending');
+  if (data.session) redirect(next);
   return {
     success: 'Demande envoyée. Ouvrez le message que nous venons de vous envoyer pour confirmer votre adresse ; un administrateur validera ensuite votre entreprise.',
   };

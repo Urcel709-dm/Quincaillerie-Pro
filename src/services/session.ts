@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { accessSchema, landingFor, type Access, type AccessOrganization } from '@/lib/access';
 import { readPublicEnv } from '@/lib/env';
+import type { Permission } from '@/lib/permissions';
 import { createClient } from '@/lib/supabase/server';
 
 /** Faux si l'adresse ou la clé du projet Supabase manque. */
@@ -52,6 +53,28 @@ export async function requireShopAccess(): Promise<ShopAccess> {
   if (landingFor(access)) redirect(landingFor(access)!);
   // Une seule entreprise pour l'instant ; le choix viendra avec la phase 3.
   return { access, organization: access.organizations[0]! };
+}
+
+/**
+ * Pour un écran qui exige un droit : renvoie vers le menu qui n'y a pas accès.
+ * Le menu cache déjà le lien ; ceci couvre l'adresse tapée à la main. La vraie
+ * protection reste dans la base.
+ */
+export async function requirePermission(...anyOf: Permission[]): Promise<ShopAccess> {
+  const shop = await requireShopAccess();
+  if (!anyOf.some((permission) => shop.organization.permissions.includes(permission))) redirect('/menu');
+  return shop;
+}
+
+/** Pour une action de formulaire : l'entreprise de la personne connectée, sans redirection. */
+export async function shopContext(): Promise<ShopAccess | null> {
+  try {
+    const access = await getAccess();
+    if (!access || landingFor(access)) return null;
+    return { access, organization: access.organizations[0]! };
+  } catch {
+    return null;
+  }
 }
 
 export async function requirePlatformAdmin(): Promise<Access> {

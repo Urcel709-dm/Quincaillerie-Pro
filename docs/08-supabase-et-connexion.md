@@ -122,6 +122,7 @@ un service d'envoi avant l'ouverture au public.
 
 - Anti-abus à l'inscription (captcha) avant l'ouverture au public.
 - Message de validation par e-mail.
-- Choix entre plusieurs entreprises (phase 3).
-- Invitation d'employés : écran et envoi du lien (phase 3).
+- Choix entre plusieurs entreprises (reste de la phase 3).
+- Envoi du lien d'invitation par e-mail : le lien se copie ou se partage à la main
+  (écran `/employees`, fait en phase 3).
 - Test de bout en bout contre le vrai projet, après l'étape 1.
