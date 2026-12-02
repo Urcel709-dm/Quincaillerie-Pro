@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Quincaillerie Pro – Guide d’utilisation</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 22mm 18mm; }
+  @page :first { margin: 0; }
+  @page { @bottom-center { content: "Quincaillerie Pro  ·  Guide d’utilisation  ·  page " counter(page); font: 8.5pt "Segoe UI", Arial, sans-serif; color: #7a8896; } }
+  @page :first { @bottom-center { content: none; } }
+  :root { --navy:#1f3a52; --navy2:#2c5170; --orange:#ff8c1a; --soft:#f3f6f9; --line:#d9e1e8; --ink:#1d2a36; --muted:#5d6c7a; --ok:#1f8a5b; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin:0; font: 10.5pt/1.55 "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  h1,h2,h3 { font-family: "Segoe UI Semibold","Segoe UI",Arial,sans-serif; color: var(--navy); line-height:1.25; }
+  /* Couverture */
+  .cover { height: 297mm; background: var(--navy); color:#fff; padding: 28mm 22mm; position:relative; page-break-after: always; overflow:hidden; }
+  .cover .logo { width: 30mm; height: 30mm; }
+  .cover h1 { color:#fff; font-size: 40pt; margin: 34mm 0 4mm; letter-spacing:-.5pt; }
+  .cover .tag { font-size: 16pt; color:#ffc58a; margin:0 0 10mm; }
+  .cover .bar { width: 28mm; height: 2.4mm; background: var(--orange); border-radius: 2mm; margin-bottom: 8mm; }
+  .cover p { font-size: 12pt; color:#cfdae5; max-width: 125mm; }
+  .cover .foot { position:absolute; left:22mm; bottom:22mm; font-size:10pt; color:#9fb3c6; }
+  .cover .hex { position:absolute; right:-40mm; bottom:-30mm; width:150mm; opacity:.09; }
+  /* Sommaire */
+  .toc { page-break-after: always; }
+  .toc h1 { font-size: 24pt; border-bottom: 3px solid var(--orange); padding-bottom: 3mm; display:inline-block; }
+  .toc ol { list-style:none; padding:0; margin: 8mm 0 0; counter-reset: c; }
+  .toc li { counter-increment: c; display:flex; gap:4mm; align-items:baseline; padding: 2.4mm 0; border-bottom: 1px solid var(--line); font-size: 11.5pt; }
+  .toc li::before { content: counter(c); background: var(--navy); color:#fff; border-radius: 50%; width: 7mm; height:7mm; display:inline-flex; align-items:center; justify-content:center; font-size:9.5pt; flex:none; }
+  .toc li span { color: var(--muted); font-size: 9.5pt; margin-left:auto; text-align:right; }
+  /* Chapitres */
+  section.chap { page-break-before: always; counter-increment: chap; }
+  section.chap > h1 { font-size: 22pt; margin: 0 0 6mm; padding: 5mm 6mm; background: var(--navy); color:#fff; border-radius: 3mm; border-left: 3mm solid var(--orange); }
+  section.chap > h1 small { display:block; font-size: 10pt; font-weight: normal; color:#ffc58a; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 1mm; }
+  h2 { font-size: 14pt; margin: 8mm 0 2.5mm; padding-bottom: 1.2mm; border-bottom: 2px solid var(--line); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; color: var(--navy2); break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3.5mm; padding-left: 6mm; }
+  li { margin-bottom: 1.3mm; }
+  .lead { font-size: 12pt; color: var(--muted); margin-bottom: 5mm; }
+  b, strong { color: var(--navy); }
+  /* Étapes */
+  ol.steps { list-style:none; padding:0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position:relative; padding: 0 0 0 11mm; margin-bottom: 3mm; break-inside: avoid; }
+  ol.steps li::before { content: counter(s); position:absolute; left:0; top:0; width:7.5mm; height:7.5mm; border-radius:50%; background: var(--orange); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:10pt; }
+  /* Encadrés */
+  .box { border-radius: 2.5mm; padding: 3mm 4mm 2mm; margin: 4mm 0; border-left: 3mm solid; break-inside: avoid; font-size: 10pt; }
+  .box > b:first-child { display:block; margin-bottom: 1mm; text-transform: uppercase; font-size: 8.5pt; letter-spacing: .8pt; }
+  .tip  { background:#eaf6f0; border-color: var(--ok); } .tip > b:first-child { color: var(--ok); }
+  .note { background:#eef3f8; border-color: var(--navy2); } .note > b:first-child { color: var(--navy2); }
+  .warn { background:#fff4e0; border-color: var(--orange); } .warn > b:first-child { color: var(--warn); }
+  .stop { background:#fdecea; border-color: var(--bad); } .stop > b:first-child { color: var(--bad); }
+  /* Tableaux */
+  table { width:100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.5pt; break-inside: auto; }
+  th { background: var(--navy); color:#fff; text-align:left; padding: 2mm 2.6mm; font-weight:600; }
+  td { padding: 2mm 2.6mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--soft); }
+  tr { break-inside: avoid; }
+  td.c, th.c { text-align:center; }
+  .y { color: var(--ok); font-weight:700; } .n { color:#aab6c2; }
+  .kbd { display:inline-block; background:#fff; border:1px solid var(--line); border-bottom-width:2px; border-radius:1.2mm; padding:0 1.8mm; font-size: 9pt; color: var(--navy); font-weight:600; }
+  .cards { display:grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 3mm 0 5mm; }
+  .card { border:1px solid var(--line); border-top: 3px solid var(--orange); border-radius: 2mm; padding: 3mm 3.5mm 1.5mm; break-inside: avoid; background:#fff; }
+  .card h3 { margin: 0 0 1mm; font-size: 11pt; }
+  .card p { font-size: 9.5pt; margin-bottom: 1.5mm; color: var(--muted); }
+  .path { font-family: Consolas, monospace; font-size: 9pt; background: var(--soft); border:1px solid var(--line); border-radius: 1mm; padding: 0 1.4mm; color: var(--navy); }
+  .end { text-align:center; color: var(--muted); margin-top: 14mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ COUVERTURE ============ -->
+<div class="cover">
+  <svg class="logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="112" fill="#ffffff" fill-opacity=".08"/><path fill="#ff8c1a" fill-rule="evenodd" d="M416 250 336 388.6H176L96 250l80-138.6h160Z M256 176a74 74 0 1 0 0 148 74 74 0 1 0 0-148Z"/><path stroke="#1f3a52" stroke-width="86" stroke-linecap="round" d="M300 294 396 390"/><path stroke="#ffffff" stroke-width="52" stroke-linecap="round" d="M300 294 396 390"/></svg>
+  <h1>Quincaillerie Pro</h1>
+  <div class="tag">Guide d’utilisation complet</div>
+  <div class="bar"></div>
+  <p>Vendre, gérer le stock, suivre la caisse, les crédits, les achats et les dépenses de votre quincaillerie, en ligne comme hors connexion, sur téléphone, tablette ou ordinateur.</p>
+  <svg class="hex" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><path fill="#ffffff" fill-rule="evenodd" d="M416 250 336 388.6H176L96 250l80-138.6h160Z M256 176a74 74 0 1 0 0 148 74 74 0 1 0 0-148Z"/></svg>
+  <div class="foot">Édition de décembre 2026  ·  https://quincaillerie-pro-uk73.vercel.app</div>
+</div>
+
+<!-- ============ SOMMAIRE ============ -->
+<div class="toc">
+  <h1>Sommaire</h1>
+  <ol>
+    <li>Bien démarrer <span>présentation, rôles, connexion, installation</span></li>
+    <li>Configurer votre entreprise <span>fiche et logo, boutiques, employés, taux, imprimante</span></li>
+    <li>Le catalogue de produits <span>catégories, produits, unités, import CSV</span></li>
+    <li>Gérer le stock <span>niveaux, mouvements, transferts, inventaires</span></li>
+    <li>Vendre <span>la caisse enregistreuse, paiements, crédit, retours</span></li>
+    <li>Tickets et factures <span>impression thermique, PDF A4, réimpression</span></li>
+    <li>La caisse (tiroir-caisse) <span>ouverture, mouvements, clôture</span></li>
+    <li>Clients, crédits, fournisseurs et achats <span>créances, dettes, réceptions</span></li>
+    <li>Les dépenses <span>saisie, justificatifs, annulation</span></li>
+    <li>Tableau de bord et rapports <span>chiffres clés, 10 états, exports</span></li>
+    <li>Travailler sans connexion <span>file d’attente, synchronisation, conflits</span></li>
+    <li>Sécurité et bonnes pratiques <span>comptes, sauvegarde, règles d’or</span></li>
+    <li>Aide-mémoire et dépannage <span>questions fréquentes, glossaire</span></li>
+  </ol>
+</div>
+
+<!-- ============ 1 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 1</small>Bien démarrer</h1>
+  <p class="lead">Quincaillerie Pro remplace le cahier et la calculatrice : chaque vente, chaque entrée de marchandise et chaque dépense est enregistrée, et les chiffres s’additionnent tout seuls.</p>
+
+  <h2>Ce que fait l’application</h2>
+  <div class="cards">
+    <div class="card"><h3>Vente et encaissement</h3><p>Recherche ou scan des produits, panier, remises, paiement en francs congolais (CDF) ou en dollars (USD), reçu imprimé.</p></div>
+    <div class="card"><h3>Stock fiable</h3><p>Quantités par boutique, alertes de stock faible, transferts entre boutiques, inventaires physiques.</p></div>
+    <div class="card"><h3>Argent suivi</h3><p>Caisse ouverte et clôturée chaque jour, crédits clients, dettes fournisseurs, dépenses avec justificatif.</p></div>
+    <div class="card"><h3>Décisions éclairées</h3><p>Tableau de bord, dix rapports par période et par devise, exports PDF et CSV.</p></div>
+  </div>
+  <div class="box note"><b>À savoir</b>Les montants en CDF et en USD ne sont <b>jamais additionnés</b> entre eux : chaque devise a son propre total. Aucune TVA n’est calculée par l’application.</div>
+
+  <h2>Les rôles : qui peut faire quoi</h2>
+  <p>Chaque personne a un compte personnel et un rôle. Le rôle décide des écrans visibles et des actions permises. Le propriétaire peut ajuster les droits des autres rôles dans <span class="path">Paramètres</span>.</p>
+  <table>
+    <tr><th>Rôle</th><th>Pour qui</th><th>Droits par défaut</th></tr>
+    <tr><td><b>Propriétaire</b></td><td>Le patron</td><td>Tout, y compris les boutiques, les paramètres et les droits des autres.</td></tr>
+    <tr><td><b>Gérant</b></td><td>Responsable de boutique</td><td>Tout sauf la gestion des boutiques et des paramètres : stock, achats, rapports, employés, arbitrage des conflits.</td></tr>
+    <tr><td><b>Caissier</b></td><td>Encaisse</td><td>Vendre, encaisser, crédits, clients, caisse, saisir des dépenses, tableau de bord.</td></tr>
+    <tr><td><b>Vendeur</b></td><td>Conseille et prépare la vente</td><td>Créer des ventes, voir les produits, le stock et les clients. Ni encaissement, ni rapports.</td></tr>
+  </table>
+  <div class="box tip"><b>Conseil</b>Donnez à chacun le droit minimum. Un compte par personne, jamais de compte partagé : l’auteur de chaque vente est enregistré.</div>
+
+  <h2>Créer votre compte et vous connecter</h2>
+  <ol class="steps">
+    <li>Ouvrez <b>https://quincaillerie-pro-uk73.vercel.app</b> dans le navigateur du téléphone ou de l’ordinateur.</li>
+    <li>Touchez <b>Créer un compte</b> et renseignez votre nom, votre adresse e-mail (ou téléphone) et un mot de passe d’au moins 8 caractères.</li>
+    <li>Si vous êtes le patron, créez votre entreprise. Si on vous a invité, ouvrez le <b>lien d’invitation</b> reçu : vous rejoignez l’entreprise avec le rôle prévu.</li>
+    <li>Les connexions suivantes se font avec <b>Se connecter</b>, ce bouton reste toujours visible.</li>
+  </ol>
+  <div class="box warn"><b>Mot de passe oublié ?</b>Utilisez « Mot de passe oublié » sur la page de connexion : un lien de réinitialisation vous est envoyé. Ne communiquez jamais votre mot de passe, même à un collègue.</div>
+
+  <h2>Installer l’application sur le téléphone</h2>
+  <p>L’application s’installe comme une vraie application (et non comme un simple raccourci), fonctionne en plein écran et reste utilisable hors connexion.</p>
+  <ol class="steps">
+    <li>Ouvrez le site dans <b>Chrome</b> (Android) ou <b>Safari</b> (iPhone).</li>
+    <li>Touchez le bouton <b>Installer</b> en haut de l’écran (ou la bannière d’installation).</li>
+    <li>Confirmez. L’icône orange et bleue apparaît sur l’écran d’accueil. Ouvrez-la : vous êtes dans l’application.</li>
+  </ol>
+  <div class="box note"><b>iPhone</b>Safari n’affiche pas de bouton automatique : touchez <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>. Si Chrome vous propose « Ajouter un raccourci » plutôt qu’« Installer », choisissez bien <b>Installer l’application</b>.</div>
+
+  <h2>S’orienter dans l’écran</h2>
+  <ul>
+    <li><b>Ordinateur et tablette</b> : le menu est à gauche, classé en cinq groupes : <i>Vente, Stock, Tiers et achats, Finances, Administration</i>.</li>
+    <li><b>Téléphone</b> : quatre raccourcis en bas (par exemple Nouvelle vente, Ventes, Stocks, Caisse) et un bouton <b>Plus</b> pour le reste.</li>
+    <li>Vous ne voyez que les écrans permis par votre rôle. Si un écran manque, ce n’est pas une panne : demandez au propriétaire.</li>
+    <li>Le bouton de thème bascule entre mode clair et mode sombre.</li>
+  </ul>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 2</small>Configurer votre entreprise</h1>
+  <p class="lead">À faire une seule fois, dans cet ordre, avant la première vente. Compter environ trente minutes.</p>
+
+  <h2>1. La fiche de l’entreprise et le logo</h2>
+  <p>Rendez-vous dans <span class="path">Paramètres</span>, en haut de la page. Ces informations forment l’en-tête de <b>tous</b> vos documents : factures A4, tickets, rapports, états de dépenses.</p>
+  <table>
+    <tr><th>Champ</th><th>Utilisation</th></tr>
+    <tr><td>Nom commercial</td><td>Le nom affiché en grand sur les tickets (obligatoire).</td></tr>
+    <tr><td>Raison sociale, RCCM, Id. nationale, Numéro d’impôt</td><td>Mentions légales imprimées en en-tête.</td></tr>
+    <tr><td>Téléphone, e-mail, adresse</td><td>Coordonnées de l’entreprise. Chaque boutique peut avoir les siennes (voir plus bas).</td></tr>
+    <tr><td>Message en bas des tickets</td><td>Par exemple : « Merci de votre visite ! Échange sous 7 jours avec le ticket. »</td></tr>
+  </table>
+  <ol class="steps">
+    <li>Remplissez les champs, puis touchez <b>Enregistrer la fiche</b>.</li>
+    <li>Touchez <b>Ajouter un logo</b> et choisissez une image PNG ou JPEG. Elle est réduite automatiquement.</li>
+    <li>Pour remplacer le logo : <b>Changer le logo</b>. Pour l’enlever : <b>Retirer</b>.</li>
+  </ol>
+  <div class="box tip"><b>Pour un beau résultat</b>Choisissez un logo simple, foncé, sur fond blanc ou transparent. Sur le ticket thermique (noir et blanc), les logos très clairs ou très détaillés s’impriment mal.</div>
+  <div class="box note"><b>Bon à savoir</b>Une facture déjà émise garde l’en-tête qu’elle avait le jour de la vente. Les nouvelles factures utilisent la fiche à jour. Seule une personne qui a le droit « paramètres » peut modifier la fiche.</div>
+
+  <h2>2. Les boutiques</h2>
+  <p>Ouvrez <span class="path">Boutiques</span> (Administration). Créez chaque boutique ou agence avec son nom, son code court, son adresse et son téléphone. L’adresse et le téléphone d’une boutique remplacent ceux de l’entreprise sur ses tickets.</p>
+
+  <h2>3. Les employés</h2>
+  <p>Dans <span class="path">Employés</span>, invitez chaque personne :</p>
+  <ol class="steps">
+    <li>Touchez <b>Inviter</b>, saisissez son e-mail, choisissez son <b>rôle</b> et les <b>boutiques</b> où elle travaille.</li>
+    <li>Copiez le <b>lien d’invitation</b> et envoyez-le (WhatsApp, SMS). La personne crée son compte avec ce lien.</li>
+    <li>Pour retirer un accès : modifiez le membre (statut) ou <b>révoquez</b> l’invitation tant qu’elle n’est pas utilisée.</li>
+  </ol>
+  <div class="box warn"><b>Départ d’un employé</b>Désactivez son compte tout de suite. Ses ventes passées restent enregistrées à son nom.</div>
+
+  <h2>4. Le taux de change</h2>
+  <p>Dans <span class="path">Paramètres</span>, saisissez le taux du jour : <b>combien de CDF pour 1 USD</b>. Il sert à encaisser une vente en dollars ou en francs, et à rendre la monnaie dans une autre devise. Mettez-le à jour quand il change : chaque vente conserve le taux utilisé le jour où elle a été faite.</p>
+
+  <h2>5. L’imprimante</h2>
+  <p>Dans <span class="path">Imprimante</span>, réglez l’impression pour <b>cet appareil</b> (chaque téléphone ou POS a ses propres réglages) :</p>
+  <ul>
+    <li><b>Largeur du papier</b> : 58 mm (petit rouleau) ou 80 mm.</li>
+    <li><b>Mode</b> : RawBT (Android, recommandé pour les POS à imprimante intégrée) ou impression par le système (ordinateur).</li>
+    <li><b>Caractères</b> : « sans accents » est lisible partout ; essayez « avec accents » si l’imprimante le gère.</li>
+    <li><b>Lignes avant découpe</b> et <b>coupe automatique</b> si l’imprimante a un massicot.</li>
+  </ul>
+  <p>Touchez ensuite <b>ticket de test</b> pour vérifier la largeur et les accents. Voir le chapitre 6 pour le détail.</p>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 3</small>Le catalogue de produits</h1>
+  <p class="lead">Un catalogue propre rend la vente rapide : bons noms, bons prix, bonnes unités.</p>
+
+  <h2>Les catégories</h2>
+  <p>Dans <span class="path">Catégories</span>, créez les familles de produits (Plomberie, Électricité, Peinture, Visserie, Outillage…). Elles servent à classer, filtrer et analyser les ventes.</p>
+
+  <h2>Créer un produit</h2>
+  <ol class="steps">
+    <li>Ouvrez <span class="path">Produits</span>, puis <b>Nouveau produit</b>.</li>
+    <li>Renseignez le <b>nom</b>, la <b>catégorie</b>, éventuellement le <b>code-barres</b> ou la référence.</li>
+    <li>Définissez l’<b>unité de base</b> (pièce, mètre, kilo, sac…) et, si besoin, d’autres <b>unités de vente</b> (voir ci-dessous).</li>
+    <li>Saisissez le <b>prix de vente</b> en CDF et/ou en USD : les prix sont écrits à la main, il n’y a pas de conversion automatique.</li>
+    <li>Réglez le <b>seuil d’alerte</b> : en dessous, le produit apparaît dans les stocks faibles.</li>
+    <li>Enregistrez. La quantité en stock s’ajoute ensuite par un mouvement de stock (chapitre 4).</li>
+  </ol>
+
+  <h2>Les unités de vente</h2>
+  <p>Un même produit peut se vendre de plusieurs façons : le fil électrique au <b>mètre</b> ou en <b>rouleau de 100 m</b>, les clous au <b>kilo</b> ou à la <b>boîte</b>. Chaque unité a son <b>facteur</b> (combien d’unités de base elle contient) et son propre prix. Le stock est toujours compté dans l’unité de base : vendre un rouleau retire 100 mètres.</p>
+
+  <h2>Importer plusieurs produits d’un coup (CSV)</h2>
+  <ol class="steps">
+    <li>Dans <span class="path">Produits</span>, ouvrez <b>Importer</b>.</li>
+    <li>Téléchargez le modèle, remplissez-le dans Excel ou Google Sheets, puis <b>enregistrez-le au format CSV</b>.</li>
+    <li>Choisissez le fichier. L’application <b>vérifie chaque ligne</b> et vous montre les erreurs avant d’enregistrer quoi que ce soit.</li>
+    <li>Corrigez le fichier si besoin, puis confirmez l’import.</li>
+  </ol>
+  <div class="box note"><b>Formats</b>Le fichier doit être au format <b>CSV</b>. Les fichiers Excel .xlsx ne sont pas lus : faites « Enregistrer sous… CSV » dans votre tableur.</div>
+
+  <h2>Modifier ou retirer un produit</h2>
+  <p>Ouvrez la fiche du produit pour changer un prix, un nom ou un seuil. Un produit déjà vendu ne se supprime pas (l’historique doit rester juste) : <b>désactivez-le</b> pour qu’il disparaisse de la caisse sans perdre les anciennes ventes.</p>
+  <div class="box tip"><b>Astuce</b>Le prix d’achat et le coût moyen sont visibles seulement pour les rôles autorisés. Le coût moyen est <b>pondéré</b> : il se recalcule à chaque réception de marchandise.</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 4</small>Gérer le stock</h1>
+  <p class="lead">Le stock ne se modifie jamais « à la main » sur un chiffre : chaque changement est un <b>mouvement</b> daté, signé et expliqué.</p>
+
+  <h2>Voir les stocks</h2>
+  <p><span class="path">Stocks</span> affiche les quantités par boutique, les seuils et les alertes. Filtrez par catégorie, cherchez un produit, repérez en un coup d’œil les articles à réapprovisionner.</p>
+
+  <h2>Les mouvements de stock</h2>
+  <p><span class="path">Mouvements</span> est le journal complet : entrées, sorties, ventes, achats reçus, pertes, casse, corrections. Pour corriger une quantité, enregistrez un <b>ajustement</b> avec son motif (casse, vol, erreur de saisie, don…). Le journal garde qui l’a fait et quand.</p>
+  <div class="box warn"><b>Pas de stock négatif</b>Par défaut, on ne peut pas vendre plus que le stock disponible. Seuls les rôles autorisés peuvent le permettre, par exemple pour rattraper une réception pas encore saisie.</div>
+
+  <h2>Transférer entre boutiques</h2>
+  <p>Un transfert se fait en trois temps, pour que la marchandise ne disparaisse jamais « dans la nature » :</p>
+  <table>
+    <tr><th>Étape</th><th>Qui</th><th>Effet sur le stock</th></tr>
+    <tr><td><b>1. Préparer</b></td><td>La boutique d’envoi</td><td>Aucun : c’est une demande.</td></tr>
+    <tr><td><b>2. Expédier</b></td><td>La boutique d’envoi</td><td>La quantité sort du stock d’envoi et passe « en transit ».</td></tr>
+    <tr><td><b>3. Réceptionner</b></td><td>La boutique de réception</td><td>La quantité entre dans le stock de réception, après vérification.</td></tr>
+  </table>
+  <p>Les totaux de l’entreprise sont conservés à chaque étape. Si une quantité reçue diffère de l’envoi, notez l’écart à la réception.</p>
+
+  <h2>L’inventaire physique</h2>
+  <ol class="steps">
+    <li>Dans <span class="path">Inventaires</span>, démarrez un nouveau comptage pour une boutique.</li>
+    <li>Comptez les produits au rayon et saisissez la quantité trouvée, ligne par ligne. Vous pouvez interrompre et reprendre.</li>
+    <li>Contrôlez les <b>écarts</b> (quantité comptée − quantité théorique).</li>
+    <li><b>Validez</b> : les écarts deviennent des mouvements d’ajustement et le stock est mis à jour.</li>
+  </ol>
+  <div class="box tip"><b>Bonne pratique</b>Faites un inventaire tournant (un rayon par semaine) plutôt qu’un gros comptage annuel, et ne vendez pas le rayon en cours de comptage.</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 5</small>Vendre</h1>
+  <p class="lead">L’écran <span class="path" style="background:#fff">Nouvelle vente</span> est conçu pour aller vite, au doigt comme au scanner.</p>
+
+  <h2>Avant de commencer</h2>
+  <ul>
+    <li>Choisissez la <b>boutique</b> (si vous en avez plusieurs).</li>
+    <li>Ouvrez votre <b>caisse</b> du jour (chapitre 7), surtout si vous encaissez en espèces.</li>
+    <li>Vérifiez que le <b>taux de change</b> du jour est saisi si vous acceptez deux devises.</li>
+  </ul>
+
+  <h2>Faire une vente, pas à pas</h2>
+  <ol class="steps">
+    <li><b>Ajoutez les produits</b> : tapez un nom ou une référence, ou scannez le code-barres. Touchez le produit pour l’ajouter au panier.</li>
+    <li><b>Réglez la quantité</b> et l’<b>unité</b> (mètre, rouleau, kilo…) sur la ligne du panier.</li>
+    <li><b>Remise</b> (si vous y êtes autorisé) : par ligne ou sur le total. Au-delà de la limite, un responsable doit approuver.</li>
+    <li><b>Client</b> : facultatif pour une vente comptant, obligatoire pour une vente à crédit.</li>
+    <li>Touchez <b>Encaisser</b>, choisissez le <b>mode de paiement</b> et saisissez le montant reçu.</li>
+    <li>Validez : le stock baisse, la vente est numérotée et le <b>ticket</b> est proposé à l’impression.</li>
+  </ol>
+
+  <h2>Les modes de paiement</h2>
+  <table>
+    <tr><th>Mode</th><th>Notes</th></tr>
+    <tr><td>Espèces</td><td>En CDF ou en USD. Si le client donne plus, l’application calcule la <b>monnaie à rendre</b>, dans la devise de votre choix.</td></tr>
+    <tr><td>Mobile Money</td><td>Notez la référence de la transaction pour le rapprochement.</td></tr>
+    <tr><td>Carte, virement, autre</td><td>Enregistrés comme paiements ; ils n’entrent pas dans le tiroir-caisse.</td></tr>
+  </table>
+  <p><b>Paiement en deux devises</b> : on peut payer une partie en dollars et le reste en francs. Le taux du jour sert à convertir ; il est inscrit sur le ticket quand une autre devise intervient.</p>
+
+  <h2>Vente à crédit (ou paiement partiel)</h2>
+  <ol class="steps">
+    <li>Choisissez le <b>client</b> (ou créez-le).</li>
+    <li>Encaissez ce que le client donne maintenant, ou rien du tout.</li>
+    <li>Le <b>reste à payer</b> devient une créance : il apparaît dans <span class="path">Crédits clients</span> avec son échéance.</li>
+  </ol>
+  <div class="box stop"><b>Attention</b>Le crédit est un droit réservé (souvent caissier et au-dessus). Un vendeur prépare la vente, un caissier l’encaisse. Ne donnez pas de marchandise à crédit à un client inconnu.</div>
+
+  <h2>Retrouver, régler, retourner, annuler</h2>
+  <p>L’écran <span class="path">Ventes</span> liste l’historique (le vôtre, ou tout si vous en avez le droit). Ouvrez une vente pour :</p>
+  <ul>
+    <li><b>Enregistrer un règlement</b> : quand un client solde son crédit (en une ou plusieurs fois).</li>
+    <li><b>Retourner des articles</b> : un retour remet la marchandise en stock et rembourse selon le cas.</li>
+    <li><b>Annuler la vente</b> (droit réservé) : un <b>motif est obligatoire</b>. La vente reste visible, marquée annulée : rien n’est effacé.</li>
+    <li><b>Réimprimer</b> le ticket ou générer la facture PDF.</li>
+  </ul>
+  <div class="box note"><b>Aucune suppression</b>Une vente ne se supprime jamais, pour que la comptabilité et la caisse restent justes. On l’annule ou on retourne les articles, avec trace.</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 6</small>Tickets et factures</h1>
+  <p class="lead">Chaque vente donne un ticket pour le client, et une facture A4 si on la demande. Les deux portent l’en-tête et le logo de votre entreprise.</p>
+
+  <h2>Le ticket thermique (58 mm ou 80 mm)</h2>
+  <p>Après la vente, ou depuis le détail d’une vente, touchez <b>Imprimer le ticket</b>. Le ticket contient : logo, nom de l’entreprise et de la boutique, coordonnées et mentions légales, numéro et date, caissier, client, lignes détaillées, total, paiements, monnaie rendue, reste à payer et message de bas de page.</p>
+
+  <h3>Imprimer avec un POS Android (RawBT)</h3>
+  <ol class="steps">
+    <li>Installez l’application gratuite <b>RawBT</b> (Google Play) sur le POS ou le téléphone, et reliez-la à l’imprimante (intégrée, Bluetooth ou USB).</li>
+    <li>Dans <span class="path">Imprimante</span>, choisissez le mode <b>RawBT</b>, la largeur du papier et les caractères.</li>
+    <li>Touchez <b>ticket de test</b> : si le texte est lisible, vous êtes prêt.</li>
+    <li>À chaque vente, touchez <b>Imprimer le ticket</b> : le ticket est transmis à RawBT, qui l’imprime.</li>
+  </ol>
+  <div class="box tip"><b>Si les accents sortent mal</b>Gardez « sans accents » : c’est lisible sur toutes les imprimantes. Essayez les autres jeux de caractères seulement si votre imprimante les gère.</div>
+
+  <h3>Imprimer depuis un ordinateur</h3>
+  <p>En mode « système », le ticket s’imprime par la fenêtre d’impression habituelle du navigateur, sur l’imprimante choisie.</p>
+
+  <h3>Le logo sur le ticket thermique</h3>
+  <p>Le logo est converti en noir et blanc et centré en haut du ticket. S’il est trop clair ou trop fin, il sort pâle : choisissez un logo simple et foncé. Si l’imprimante affiche des signes étranges à la place du logo, elle ne gère pas les images : contactez l’assistance avec son modèle.</p>
+
+  <h2>La facture A4 en PDF</h2>
+  <ol class="steps">
+    <li>Ouvrez la vente dans <span class="path">Ventes</span> ou <span class="path">Factures</span>.</li>
+    <li>Choisissez <b>Facture</b> (PDF A4) ou <b>Ticket</b> (PDF 58/80 mm).</li>
+    <li>Ouvrez-le, enregistrez-le ou partagez-le (WhatsApp, e-mail) depuis votre téléphone.</li>
+  </ol>
+  <p>La facture A4 reprend l’en-tête complet de l’entreprise (logo à gauche, coordonnées, RCCM, Id. nationale, numéro d’impôt), les informations du client, le détail des lignes, les remises, les totaux par devise et les paiements.</p>
+
+  <h2>Réimpression et annulation</h2>
+  <ul>
+    <li>Une copie est toujours marquée <b>RÉIMPRESSION</b> : elle ne peut pas passer pour l’original.</li>
+    <li>Une facture d’une vente annulée porte la mention <b>ANNULÉE</b>.</li>
+    <li>Les factures sont figées : changer plus tard un prix ou l’adresse de l’entreprise ne modifie pas les anciens documents.</li>
+  </ul>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 7</small>La caisse (tiroir-caisse)</h1>
+  <p class="lead">La caisse vous dit, chaque soir, si l’argent qui est dans le tiroir correspond à ce que les ventes annoncent.</p>
+
+  <h2>Une session par jour et par devise</h2>
+  <p>Chaque jour, chaque caissier ouvre sa session, vend, puis la clôture. Il y a une session distincte par devise (CDF et USD) : les billets de chaque devise se comptent séparément.</p>
+
+  <h2>Le déroulé d’une journée</h2>
+  <ol class="steps">
+    <li><b>Ouverture</b> — dans <span class="path">Caisse</span>, comptez le fonds de caisse (l’argent déjà dans le tiroir) et saisissez-le.</li>
+    <li><b>Pendant la journée</b> — les ventes en espèces s’ajoutent seules. Pour une entrée ou une sortie manuelle (dépôt du patron, achat d’eau, remise à la banque…), enregistrez un <b>mouvement de caisse</b> avec son motif.</li>
+    <li><b>Clôture</b> — comptez les billets et pièces réellement présents et saisissez le total.</li>
+    <li>L’application compare avec le <b>montant attendu</b> (fonds + ventes en espèces + entrées − sorties). L’<b>écart</b> doit être nul ou expliqué.</li>
+  </ol>
+  <table>
+    <tr><th>Montant attendu</th><td>fonds de départ + ventes en espèces + entrées manuelles − sorties manuelles − remboursements en espèces</td></tr>
+    <tr><th>Écart</th><td>montant compté − montant attendu (0 = parfait ; négatif = manque ; positif = surplus)</td></tr>
+  </table>
+  <div class="box warn"><b>En cas d’écart</b>Ne « corrigez » pas en cachant : saisissez le vrai montant compté et expliquez l’écart. C’est la seule façon de retrouver l’erreur (monnaie mal rendue, dépense oubliée…).</div>
+  <div class="box note"><b>Visibilité</b>Un caissier voit sa propre session. Les responsables (droit « voir toutes les caisses ») voient celles de tous.</div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 8</small>Clients, crédits, fournisseurs et achats</h1>
+  <p class="lead">Savoir qui vous doit de l’argent, et à qui vous en devez.</p>
+
+  <h2>Les clients</h2>
+  <p>Dans <span class="path">Clients</span>, créez la fiche : nom, téléphone, adresse. Vous retrouvez son historique d’achats et ce qu’il doit. Vous pouvez aussi créer un client directement pendant une vente.</p>
+
+  <h2>Les crédits clients (créances)</h2>
+  <ol class="steps">
+    <li>Ouvrez <span class="path">Crédits clients</span> : la liste montre qui doit combien, depuis quand, et les <b>échéances dépassées</b>.</li>
+    <li>Quand le client paie, ouvrez la vente concernée et <b>enregistrez le règlement</b> (en CDF ou en USD, en une ou plusieurs fois).</li>
+    <li>Le <b>reste dû</b> diminue à chaque règlement, jusqu’à zéro.</li>
+  </ol>
+  <div class="box tip"><b>Relance</b>Triez par ancienneté et appelez d’abord les plus anciens. Les montants restent par devise : un crédit en USD se rembourse en USD (ou converti au taux du jour du règlement).</div>
+
+  <h2>Les fournisseurs</h2>
+  <p><span class="path">Fournisseurs</span> regroupe les coordonnées et la dette envers chacun. Créez la fiche avant la première commande.</p>
+
+  <h2>Les achats : commander, recevoir, payer</h2>
+  <ol class="steps">
+    <li><b>Créer l’achat</b> — dans <span class="path">Achats</span>, nouvelle commande : choisissez le fournisseur, la boutique de réception, ajoutez les produits avec quantités et prix d’achat.</li>
+    <li><b>Réceptionner</b> — quand la marchandise arrive, contrôlez-la et validez la réception : le <b>stock augmente</b>, le <b>coût moyen</b> du produit est recalculé et la <b>dette fournisseur</b> est créée.</li>
+    <li><b>Payer</b> — enregistrez les paiements au fournisseur (en une ou plusieurs fois) jusqu’au solde.</li>
+  </ol>
+  <div class="box note"><b>Réception partielle</b>Si le fournisseur livre moins que commandé, réceptionnez uniquement ce qui est arrivé. Le stock et la dette suivent la réalité.</div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 9</small>Les dépenses</h1>
+  <p class="lead">Loyer, électricité, transport, salaires, réparations : tout ce qui sort de la boutique, classé et justifié.</p>
+
+  <h2>Enregistrer une dépense</h2>
+  <ol class="steps">
+    <li>Ouvrez <span class="path">Dépenses</span> et touchez <b>Nouvelle dépense</b>.</li>
+    <li>Choisissez la <b>catégorie</b> (créez-en si besoin), la <b>date</b>, le <b>montant</b> et la <b>devise</b>, le mode de paiement et un libellé clair.</li>
+    <li>Ajoutez le <b>justificatif</b> : photo de la facture ou du reçu (PDF ou image, 4 Mo au plus).</li>
+    <li>Enregistrez. Si la dépense est payée en espèces par la caisse, enregistrez aussi le mouvement de caisse correspondant.</li>
+  </ol>
+
+  <h2>Consulter et exporter</h2>
+  <p>Filtrez par <b>période</b>, par <b>catégorie</b>, par boutique. Le total est donné <b>par devise</b>. Le bouton PDF produit l’état des dépenses avec l’en-tête et le logo de l’entreprise.</p>
+
+  <h2>Annuler une dépense</h2>
+  <p>Une dépense saisie par erreur ne s’efface pas : on l’<b>annule avec un motif</b>. Elle reste visible, barrée, et n’entre plus dans les totaux.</p>
+  <div class="box tip"><b>Habitude utile</b>Photographiez le reçu sur place. Une dépense sans justificatif est la première chose qu’un contrôle ou un associé remettra en question.</div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 10</small>Tableau de bord et rapports</h1>
+  <p class="lead">Les chiffres sont calculés par la base de données à partir des opérations enregistrées : ils ne dépendent d’aucune saisie à la main.</p>
+
+  <h2>Le tableau de bord</h2>
+  <p>À l’ouverture, <span class="path">Tableau de bord</span> résume la situation : ventes et encaissements du jour et de la période, dépenses, créances clients, dettes fournisseurs, produits en stock faible. Chaque devise est affichée séparément.</p>
+
+  <h2>Les rapports</h2>
+  <p>Dans <span class="path">Rapports</span>, choisissez un état, une <b>période</b>, une boutique, puis consultez à l’écran ou exportez.</p>
+  <div class="cards">
+    <div class="card"><h3>Ventes par jour</h3><p>Chiffre d’affaires, nombre de ventes et panier moyen, jour par jour.</p></div>
+    <div class="card"><h3>Ventes par produit</h3><p>Ce qui se vend le mieux, en quantités et en montants.</p></div>
+    <div class="card"><h3>Ventes par vendeur</h3><p>Activité de chaque employé.</p></div>
+    <div class="card"><h3>Marges et bénéfices</h3><p>Écart entre prix de vente et coût moyen (rôles autorisés).</p></div>
+    <div class="card"><h3>Stock et valorisation</h3><p>Quantités et valeur du stock, produits dormants et en alerte.</p></div>
+    <div class="card"><h3>Créances et dettes</h3><p>Clients qui doivent, fournisseurs à payer, par ancienneté.</p></div>
+    <div class="card"><h3>Dépenses</h3><p>Par catégorie et par période.</p></div>
+    <div class="card"><h3>Caisse</h3><p>Sessions, écarts et mouvements.</p></div>
+  </div>
+  <h3>Exporter</h3>
+  <ul>
+    <li><b>PDF</b> : état mis en page, avec le logo et les coordonnées de l’entreprise, prêt à imprimer ou à envoyer.</li>
+    <li><b>CSV</b> : s’ouvre directement dans Excel ou Google Sheets pour vos propres analyses.</li>
+  </ul>
+  <div class="box note"><b>Cohérence</b>Pour vérifier qu’un rapport est juste, comparez le total d’une journée avec la somme des tickets et avec la clôture de caisse : les trois doivent concorder.</div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 11</small>Travailler sans connexion</h1>
+  <p class="lead">Le réseau coupe ? Vous continuez à vendre. Les ventes sont gardées sur l’appareil et envoyées dès que la connexion revient.</p>
+
+  <h2>Préparer l’appareil (une fois, en ligne)</h2>
+  <ol class="steps">
+    <li>Connectez-vous et <b>installez l’application</b> (chapitre 1).</li>
+    <li>Ouvrez <span class="path">Nouvelle vente</span> en ligne au moins une fois : l’appareil télécharge alors le catalogue, les prix, les clients, les taux et le logo.</li>
+    <li>Gardez l’application ouverte quelques secondes pour que la préparation se termine.</li>
+  </ol>
+  <div class="box warn"><b>Un appareil, une boutique</b>Un appareil hors connexion travaille pour <b>une seule boutique</b> à la fois, celle choisie quand il a été préparé.</div>
+
+  <h2>Vendre hors connexion</h2>
+  <ul>
+    <li>Un bandeau <b>« Hors ligne »</b> apparaît. L’écran de vente continue de fonctionner avec le catalogue gardé sur l’appareil.</li>
+    <li>Chaque vente reçoit un <b>numéro provisoire</b> du type <b>A1-000012</b> (code de l’appareil et compteur) et un reçu imprimable.</li>
+    <li>Le stock affiché est une <b>estimation</b> : stock connu moins vos ventes en attente.</li>
+    <li>Seules les <b>ventes</b> se font hors connexion. Les crédits, les dépenses et la création de clients se font en ligne.</li>
+  </ul>
+
+  <h2>Le retour du réseau</h2>
+  <ol class="steps">
+    <li>Dès que la connexion revient, la file d’attente part <b>toute seule</b>, par lots.</li>
+    <li>Chaque vente est envoyée <b>une seule fois</b> (même si l’envoi est interrompu et repris) : pas de doublon, pas de double retrait de stock.</li>
+    <li>Le serveur donne à chaque vente son <b>numéro définitif</b> et vérifie les droits, le stock et les montants.</li>
+    <li>Le bandeau disparaît quand tout est synchronisé.</li>
+  </ol>
+
+  <h2>L’écran Synchronisation</h2>
+  <p><span class="path">Synchronisation</span> montre l’état de chaque opération : <b>en attente</b>, <b>envoyée</b>, <b>refusée</b> ou <b>en conflit</b>.</p>
+  <table>
+    <tr><th>État</th><th>Que faire</th></tr>
+    <tr><td>En attente</td><td>Rien : elle partira au retour du réseau. Vous pouvez aussi toucher « Synchroniser ».</td></tr>
+    <tr><td>Envoyée</td><td>Terminé, la vente est enregistrée avec son numéro définitif.</td></tr>
+    <tr><td>Refusée</td><td>Le serveur a refusé (droit manquant, erreur). Lisez le message ; un responsable peut décider.</td></tr>
+    <tr><td>Conflit</td><td>Cas typique : deux appareils ont vendu le dernier article. Un <b>responsable arbitre</b> : réessayer, accepter ou abandonner, avec une note qui explique la décision.</td></tr>
+  </table>
+  <div class="box stop"><b>Avant de vous déconnecter</b>Ne fermez pas la session d’un appareil qui a encore des ventes en attente : elles appartiennent à ce compte et ne partent qu’avec lui. L’application vous prévient si la file n’est pas vide.</div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 12</small>Sécurité et bonnes pratiques</h1>
+  <p class="lead">Vos ventes, vos stocks et la liste de vos clients sont des données précieuses. Quelques habitudes les protègent.</p>
+
+  <h2>Les comptes et les mots de passe</h2>
+  <ul>
+    <li>Un compte <b>par personne</b>, jamais partagé. Choisissez un mot de passe long et unique.</li>
+    <li>Désactivez immédiatement le compte d’un employé qui part.</li>
+    <li>Un seul propriétaire par entreprise ; les autres sont gérants, caissiers ou vendeurs.</li>
+    <li>Activez la <b>double authentification</b> sur vos comptes d’hébergement (Supabase, Vercel, GitHub).</li>
+  </ul>
+
+  <h2>Ce que l’application garantit</h2>
+  <ul>
+    <li><b>Isolation</b> : une entreprise ne voit jamais les données d’une autre.</li>
+    <li><b>Droits contrôlés par la base de données</b>, pas seulement par l’affichage : même en forçant une adresse, un vendeur n’accède pas aux rapports.</li>
+    <li><b>Rien n’est effacé en silence</b> : ventes, dépenses et mouvements s’annulent avec un motif, et l’auteur est enregistré.</li>
+    <li>Aucune clé secrète dans l’application ; connexions chiffrées (HTTPS) et en-têtes de sécurité activés.</li>
+  </ul>
+
+  <h2>Les règles d’or au quotidien</h2>
+  <table>
+    <tr><td style="width:8mm"><span class="y">1</span></td><td>Ouvrez la caisse le matin, clôturez-la le soir, expliquez chaque écart.</td></tr>
+    <tr><td><span class="y">2</span></td><td>Remettez à jour le taux de change dès qu’il bouge.</td></tr>
+    <tr><td><span class="y">3</span></td><td>Enregistrez chaque marchandise reçue le jour même.</td></tr>
+    <tr><td><span class="y">4</span></td><td>Photographiez les justificatifs de dépenses.</td></tr>
+    <tr><td><span class="y">5</span></td><td>Faites un inventaire tournant régulier ; corrigez le stock par ajustement, jamais « au jugé ».</td></tr>
+    <tr><td><span class="y">6</span></td><td>Synchronisez chaque soir et vérifiez que l’écran Synchronisation est vide.</td></tr>
+  </table>
+
+  <h2>Sauvegarde des données</h2>
+  <p>Toutes les données sont dans la base Supabase. Faites une <b>copie complète chaque semaine</b>, et avant tout changement important, avec la commande de sauvegarde du projet (<span class="path">npm run db:backup</span>, détaillée dans la documentation technique). Surtout : <b>testez une restauration</b> sur un projet vide. Une sauvegarde jamais restaurée n’est pas une sauvegarde.</p>
+  <div class="box warn"><b>Les fichiers de sauvegarde sont sensibles</b>Rangez-les hors du dépôt GitHub, sur un disque ou un service protégé, et ne les envoyez jamais par messagerie.</div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="chap">
+  <h1><small>Chapitre 13</small>Aide-mémoire et dépannage</h1>
+
+  <h2>Questions fréquentes</h2>
+  <table>
+    <tr><th style="width:42%">Problème</th><th>Solution</th></tr>
+    <tr><td>Je ne vois pas un écran (Rapports, Employés…).</td><td>Votre rôle ne le permet pas. Demandez au propriétaire d’ajuster vos droits dans Paramètres.</td></tr>
+    <tr><td>Un produit n’apparaît pas à la caisse.</td><td>Vérifiez qu’il est actif, qu’il a un prix dans la devise de la vente et que vous êtes dans la bonne boutique.</td></tr>
+    <tr><td>« Stock insuffisant » à la vente.</td><td>Le stock disponible est inférieur à la quantité. Réceptionnez l’achat, ou faites un ajustement justifié si la quantité réelle est bonne.</td></tr>
+    <tr><td>Le total en dollars et en francs ne se ressemble pas.</td><td>Normal : chaque devise a ses propres montants. Vérifiez le taux du jour dans Paramètres.</td></tr>
+    <tr><td>Le ticket ne s’imprime pas.</td><td>Vérifiez RawBT et la liaison avec l’imprimante, la largeur du papier dans Imprimante, puis refaites le ticket de test.</td></tr>
+    <tr><td>Les accents sont remplacés par des signes.</td><td>Passez le jeu de caractères sur « sans accents » dans Imprimante.</td></tr>
+    <tr><td>Le logo ne s’imprime pas sur le ticket.</td><td>Ouvrez la facture quelques secondes avant d’imprimer (le temps de préparer le logo) et vérifiez qu’il est bien enregistré dans Paramètres. Sinon l’imprimante ne gère pas les images.</td></tr>
+    <tr><td>Une vente faite hors ligne n’apparaît pas encore.</td><td>Connectez-vous au réseau et ouvrez Synchronisation : touchez « Synchroniser » et lisez l’état de chaque opération.</td></tr>
+    <tr><td>Une opération est en « conflit ».</td><td>Un responsable l’arbitre dans Synchronisation, avec une note qui explique la décision.</td></tr>
+    <tr><td>L’écran affiche une ancienne version ou « pas encore construit ».</td><td>Rechargez la page (ou fermez et rouvrez l’application). Si le message persiste, videz les données du site dans le navigateur.</td></tr>
+    <tr><td>J’ai oublié mon mot de passe.</td><td>Page de connexion, « Mot de passe oublié », puis suivez le lien reçu par e-mail.</td></tr>
+    <tr><td>L’écart de caisse est négatif.</td><td>Il manque de l’argent par rapport aux ventes : cherchez une monnaie mal rendue, une sortie non enregistrée ou une dépense payée en espèces.</td></tr>
+  </table>
+
+  <h2>Glossaire</h2>
+  <table>
+    <tr><td style="width:30%"><b>CDF</b></td><td>Franc congolais.</td></tr>
+    <tr><td><b>USD</b></td><td>Dollar américain.</td></tr>
+    <tr><td><b>Unité de base</b></td><td>Unité dans laquelle le stock est compté (pièce, mètre, kilo).</td></tr>
+    <tr><td><b>Coût moyen pondéré</b></td><td>Prix d’achat moyen d’un produit, recalculé à chaque réception.</td></tr>
+    <tr><td><b>Mouvement de stock</b></td><td>Toute entrée ou sortie datée qui change une quantité.</td></tr>
+    <tr><td><b>Créance</b></td><td>Argent que vos clients vous doivent.</td></tr>
+    <tr><td><b>Dette fournisseur</b></td><td>Argent que vous devez à vos fournisseurs.</td></tr>
+    <tr><td><b>Session de caisse</b></td><td>Période entre l’ouverture et la clôture du tiroir-caisse, par devise.</td></tr>
+    <tr><td><b>Numéro provisoire</b></td><td>Numéro d’une vente faite hors connexion, remplacé par le numéro définitif à la synchronisation.</td></tr>
+    <tr><td><b>Conflit</b></td><td>Opération hors ligne que le serveur ne peut pas appliquer seul (par exemple stock épuisé).</td></tr>
+    <tr><td><b>RawBT</b></td><td>Application Android qui transmet le ticket à l’imprimante du POS.</td></tr>
+    <tr><td><b>PWA</b></td><td>Site installable comme une application, utilisable hors connexion.</td></tr>
+  </table>
+
+  <h2>Parcours résumé du premier jour</h2>
+  <ol class="steps">
+    <li>Créer le compte et l’entreprise, installer l’application.</li>
+    <li>Remplir la fiche de l’entreprise et le logo, créer les boutiques, inviter les employés.</li>
+    <li>Saisir le taux de change, régler l’imprimante et faire un ticket de test.</li>
+    <li>Créer les catégories et les produits (ou importer un CSV), saisir le stock de départ par un mouvement.</li>
+    <li>Ouvrir la caisse, faire une première vente, imprimer le ticket.</li>
+    <li>Le soir : clôturer la caisse, consulter le tableau de bord, synchroniser.</li>
+  </ol>
+
+  <div class="end">— Quincaillerie Pro · Guide d’utilisation · Édition de décembre 2026 —</div>
+</section>
+
+</body>
+</html>
