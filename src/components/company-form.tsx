@@ -72,8 +72,7 @@ function LogoPanel({ logo, canEdit }: { logo: string | null; canEdit: boolean })
       </div>
       <FormMessage state={state} />
       <p className="text-xs text-muted-foreground">
-        PNG ou JPEG, de préférence sur fond blanc ou transparent. Il est réduit automatiquement. Il figure en tête des factures A4, des tickets PDF et des états.
-        Sur le ticket imprimé directement sur le rouleau thermique, seul le texte de l’en-tête est imprimé.
+        PNG ou JPEG, de préférence sur fond blanc ou transparent. Il est réduit automatiquement. Il figure en tête des factures A4, des tickets PDF, des états et des tickets imprimés sur le rouleau thermique (en noir et blanc : les logos très clairs ou très détaillés s’impriment mal).
       </p>
     </div>
   );

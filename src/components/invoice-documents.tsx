@@ -1,12 +1,13 @@
 'use client';
 
 import { Printer } from 'lucide-react';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { PdfActions } from '@/components/pdf-actions';
 import { PrintTicket } from '@/components/print-ticket';
 import { Button } from '@/components/ui/button';
 import { resolveLogo } from '@/lib/offline/brand';
 import { pdfFileName } from '@/lib/pdf/save';
+import { logoRaster, type Raster } from '@/lib/printer/logo';
 import { printReceipt } from '@/lib/printer/print';
 import { columnsFor, parseProfile, readStoredProfile, subscribeProfile } from '@/lib/printer/profile';
 import { layoutReceipt, toPlainText, type Receipt } from '@/lib/printer/receipt';
@@ -35,11 +36,27 @@ export function InvoiceDocuments({
   const profile = parseProfile(stored ?? null, android);
   const banner = cancelled ? 'ANNULÉE' : reprint ? 'RÉIMPRESSION' : undefined;
 
+  // Le logo est préparé à l'avance : l'impression doit partir directement du clic.
+  const [thermalLogo, setThermalLogo] = useState<Raster | null>(null);
+  const logoPath = receipt.company.logo_path;
+  const paper = profile.width;
+  useEffect(() => {
+    let active = true;
+    void resolveLogo(logoPath)
+      .then((url) => (url ? logoRaster(url, paper) : null))
+      .then((raster) => {
+        if (active) setThermalLogo(raster);
+      });
+    return () => {
+      active = false;
+    };
+  }, [logoPath, paper]);
+
   const print = useCallback(() => {
     setSent(false);
-    printReceipt(receipt, profile, banner);
+    printReceipt(receipt, profile, banner, thermalLogo);
     setSent(true);
-  }, [receipt, profile, banner]);
+  }, [receipt, profile, banner, thermalLogo]);
   const { run, pending, error } = useAction(print);
 
   const buildTicket = useCallback(

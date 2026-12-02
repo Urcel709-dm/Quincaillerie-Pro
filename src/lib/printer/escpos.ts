@@ -1,5 +1,6 @@
 // Traduction d'un reçu en commandes ESC/POS, le langage des imprimantes à tickets.
 
+import type { Raster } from './logo';
 import type { ReceiptLine } from './receipt';
 
 export type Encoding = 'ascii' | 'cp858' | 'utf8';
@@ -46,11 +47,19 @@ function encodeText(text: string, encoding: Encoding): number[] {
   });
 }
 
-export function encodeEscPos(lines: ReceiptLine[], { encoding, feed, cut }: EscPosOptions): Uint8Array {
+export function encodeEscPos(lines: ReceiptLine[], { encoding, feed, cut }: EscPosOptions, logo?: Raster | null): Uint8Array {
   const bytes: number[] = [ESC, 0x40]; // remise à zéro
   // Beaucoup d'imprimantes démarrent en mode chinois : on en sort.
   if (encoding !== 'utf8') bytes.push(FS, 0x2e);
   if (encoding === 'cp858') bytes.push(ESC, 0x74, 19);
+
+  if (logo && logo.width > 0 && logo.height > 0 && logo.height <= 0xffff && logo.width / 8 <= 0xffff) {
+    // Image centrée (GS v 0), suivie d'un saut de ligne.
+    const across = logo.width / 8;
+    bytes.push(ESC, 0x61, 1, GS, 0x76, 0x30, 0, across & 0xff, across >> 8, logo.height & 0xff, logo.height >> 8);
+    for (const byte of logo.data) bytes.push(byte);
+    bytes.push(LF);
+  }
 
   for (const line of lines) {
     bytes.push(ESC, 0x61, line.align === 'center' ? 1 : 0);

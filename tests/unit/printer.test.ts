@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encodeEscPos, toAscii } from '@/lib/printer/escpos';
+import { toRaster } from '@/lib/printer/logo';
 import { columnsFor, defaultProfile, parseProfile } from '@/lib/printer/profile';
 import { rawbtUrl } from '@/lib/printer/rawbt';
 import { layoutReceipt, printable, toPlainText, wrap, type Receipt } from '@/lib/printer/receipt';
@@ -103,5 +104,37 @@ describe('réglages d’impression', () => {
     expect(parseProfile('{pas du json', true)).toEqual(defaultProfile(true));
     expect(parseProfile('{"width":70}', true)).toEqual(defaultProfile(true));
     expect(parseProfile('{"width":80}', true).width).toBe(80);
+  });
+});
+
+describe('logo sur le ticket thermique', () => {
+  it('convertit des pixels en points : sombre = noir, transparent ou clair = blanc', () => {
+    // 8 x 1 : noir, blanc, transparent, noir, gris foncé, gris clair, noir, blanc
+    const px = [
+      [0, 0, 0, 255], [255, 255, 255, 255], [0, 0, 0, 0], [0, 0, 0, 255],
+      [50, 50, 50, 255], [220, 220, 220, 255], [0, 0, 0, 255], [255, 255, 255, 255],
+    ].flat();
+    const raster = toRaster(px, 8, 1);
+    expect(raster.width).toBe(8);
+    expect(raster.data[0]).toBe(0b10011010);
+  });
+
+  it('arrondit la largeur à un multiple de 8', () => {
+    expect(toRaster(new Array(10 * 2 * 4).fill(0), 10, 2).width).toBe(16);
+  });
+
+  it('place l’image centrée (GS v 0) avant le texte', () => {
+    const raster = { width: 16, height: 2, data: Uint8Array.from([1, 2, 3, 4]) };
+    const bytes = [...encodeEscPos([{ text: 'A' }], { encoding: 'ascii', feed: 0, cut: false }, raster)];
+    const start = bytes.findIndex((b, i) => b === 0x1d && bytes[i + 1] === 0x76 && bytes[i + 2] === 0x30);
+    expect(start).toBeGreaterThan(0);
+    expect(bytes.slice(start, start + 8)).toEqual([0x1d, 0x76, 0x30, 0, 2, 0, 2, 0]);
+    expect(bytes.slice(start + 8, start + 12)).toEqual([1, 2, 3, 4]);
+    expect(bytes.indexOf(0x41)).toBeGreaterThan(start + 12);
+  });
+
+  it('sans logo, rien ne change', () => {
+    const without = encodeEscPos([{ text: 'A' }], { encoding: 'ascii', feed: 0, cut: false });
+    expect(without.includes(0x76)).toBe(false);
   });
 });
