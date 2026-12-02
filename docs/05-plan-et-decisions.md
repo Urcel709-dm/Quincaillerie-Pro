@@ -226,6 +226,29 @@ Aucune migration : lectures et écritures directes sur `customers` / `suppliers`
 Reste : création d'un client depuis la caisse (`/pos`), retour d'achat au
 fournisseur, impression d'un bon de commande, rappel automatique des échéances.
 
+### Phase 9 : dépenses
+
+Aucune migration : RPC `create_expense` / `cancel_expense`, catégories en écriture
+directe (`settings.manage`), justificatifs dans le dossier privé
+`expense-attachments` (migration 0008).
+
+- `/expenses` : dépenses d'une boutique par mois et par catégorie, totaux par
+  devise (jamais additionnées), PDF de la période affichée (500 lignes au plus).
+- Création : catégorie, libellé, montant, devise, mode, date, justificatif
+  facultatif. Une dépense en **espèces sort de la caisse ouverte dans la devise** ;
+  sans caisse ouverte la base refuse.
+- Annulation avec motif (jamais de suppression) ; la caisse est recréditée.
+- Justificatif : image ou PDF, **4 Mo au plus** (limite des fonctions Vercel :
+  4,5 Mo par requête). Envoyé sous `<entreprise>/<dépense>.<extension>`, extension
+  déduite du type et non du nom ; supprimé si la dépense est refusée ; affiché par
+  adresse signée d'une heure.
+- Catégories : création, renommage, archivage par qui a `settings.manage`.
+- `next.config.ts` : limite des actions serveur portée à 5 Mo (1 Mo par défaut).
+
+Reste : dépenses récurrentes, caméra pour photographier le justificatif sur
+mobile (le sélecteur de fichiers du navigateur le propose déjà), budget par
+catégorie.
+
 ## 5.5 Sauvegarde et restauration (à documenter en phase 12)
 
 Vérifier ce que l'offre Supabase retenue sauvegarde et combien de temps ; ajouter

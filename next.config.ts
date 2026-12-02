@@ -15,6 +15,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Justificatifs de dépenses (4 Mo au plus, voir validations/expenses) : la limite par défaut est 1 Mo.
+  experimental: { serverActions: { bodySizeLimit: '5mb' } },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
