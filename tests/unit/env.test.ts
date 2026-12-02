@@ -15,6 +15,16 @@ describe('configuration', () => {
     expect(readPublicEnv({ ...valid, NEXT_PUBLIC_SITE_URL: '' }).NEXT_PUBLIC_SITE_URL).toBe('http://localhost:3000');
   });
 
+  it('nettoie les valeurs collées avec un espace, des guillemets ou une barre finale', () => {
+    const env = readPublicEnv({
+      ...valid,
+      NEXT_PUBLIC_SUPABASE_URL: ' "https://exemple.supabase.co/" \n',
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: `${valid.NEXT_PUBLIC_SUPABASE_ANON_KEY}\n`,
+    });
+    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe('https://exemple.supabase.co');
+    expect(env.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe(valid.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  });
+
   it('nomme les variables manquantes', () => {
     expect(() => readPublicEnv({})).toThrow(/NEXT_PUBLIC_SUPABASE_URL.*NEXT_PUBLIC_SUPABASE_ANON_KEY/);
   });

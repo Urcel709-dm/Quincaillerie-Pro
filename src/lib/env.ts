@@ -37,7 +37,14 @@ export function readPublicEnv(
   },
 ): PublicEnv {
   // Une variable présente mais vide (fichier .env.example copié) vaut absente.
-  const defined = Object.fromEntries(Object.entries(source).filter(([, value]) => value));
+  // Un espace, un retour à la ligne, des guillemets ou une barre finale (erreurs
+  // fréquentes en collant une valeur dans Vercel) rendraient l'adresse injoignable.
+  const clean = (value: string) => value.trim().replace(/^(["'])(.*)\1$/, '$2').trim().replace(/\/+$/, '');
+  const defined = Object.fromEntries(
+    Object.entries(source)
+      .map(([name, value]) => [name, value === undefined ? value : clean(value)] as const)
+      .filter(([, value]) => value),
+  );
   const result = publicSchema.safeParse(defined);
   if (!result.success) {
     const details = result.error.issues.map((i) => `${i.path.join('.')} (${i.message})`).join(', ');
