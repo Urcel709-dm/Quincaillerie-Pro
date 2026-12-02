@@ -1,11 +1,29 @@
 // Messages lisibles pour les erreurs du service d'authentification.
 // On ne révèle jamais si une adresse existe ou non.
 
-type AuthFailure = { code?: string; status?: number; message?: string };
+type AuthFailure = { code?: string; status?: number; message?: string; name?: string };
 
 const BUSY = 'Trop de tentatives. Patientez quelques minutes avant de réessayer.';
 
-export function signInMessage({ code, status }: AuthFailure): string {
+/**
+ * Le site lui-même est mal relié au projet Supabase (clé refusée, adresse
+ * introuvable) : ce n'est pas la faute de la personne, on le dit clairement.
+ * Aucune valeur de configuration n'est affichée.
+ */
+function configProblem({ code, status, message, name }: AuthFailure): string | null {
+  if (status === 401 || status === 403 || code === 'invalid_api_key' || /api key/i.test(message ?? '')) {
+    return 'Le site n’est pas bien relié au service de connexion (clé du projet refusée). Signalez-le à l’administrateur du site.';
+  }
+  if (name === 'AuthRetryableFetchError' || status === 0) {
+    return 'Le service de connexion est injoignable (adresse du projet incorrecte ou service arrêté). Signalez-le à l’administrateur du site.';
+  }
+  return null;
+}
+
+export function signInMessage(failure: AuthFailure): string {
+  const { code, status } = failure;
+  const config = configProblem(failure);
+  if (config) return config;
   if (code === 'email_not_confirmed') {
     return 'Adresse e-mail pas encore confirmée : ouvrez le message reçu à l’inscription.';
   }
@@ -14,7 +32,10 @@ export function signInMessage({ code, status }: AuthFailure): string {
   return 'Connexion impossible pour le moment. Réessayez.';
 }
 
-export function signUpMessage({ code, status }: AuthFailure): string {
+export function signUpMessage(failure: AuthFailure): string {
+  const { code, status } = failure;
+  const config = configProblem(failure);
+  if (config) return config;
   if (code === 'user_already_exists' || code === 'email_exists') {
     return 'Cette adresse est déjà utilisée. Connectez-vous, ou demandez un nouveau mot de passe.';
   }

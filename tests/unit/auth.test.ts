@@ -88,6 +88,10 @@ describe('messages d’authentification', () => {
     expect(signUpMessage({ code: 'over_email_send_rate_limit' })).toMatch(/Trop de demandes/);
     expect(signUpMessage({ code: 'user_already_exists' })).toMatch(/déjà utilisée/);
     expect(signInMessage({ code: 'email_not_confirmed' })).toMatch(/confirmée/);
+    // Site mal configuré : message distinct, sans valeur de configuration.
+    expect(signInMessage({ status: 401, message: 'Invalid API key' })).toMatch(/clé du projet refusée/);
+    expect(signInMessage({ name: 'AuthRetryableFetchError', status: 0 })).toMatch(/injoignable/);
+    expect(signUpMessage({ status: 401 })).toMatch(/clé du projet refusée/);
   });
 });
 
