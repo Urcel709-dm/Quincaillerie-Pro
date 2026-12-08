@@ -3,6 +3,7 @@
 import { liveQuery } from 'dexie';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getDevice, getProfile, listOutbox, type OfflineProfile } from '@/lib/offline/db';
+import { setLocalLock } from '@/lib/offline/lock';
 import { selectSpace } from '@/lib/offline/space';
 import { prepareDevice, runSync, warmOfflinePage, type PrepareResult } from '@/lib/offline/sync-client';
 import { retryDelayMs, summarize, type Counts, type OutboxOp } from '@/lib/sync/model';
@@ -85,6 +86,11 @@ export function SyncProvider({
   const running = useRef(false);
   const failures = useRef(0);
   const userId = serverUserId ?? profile?.userId ?? null;
+
+  // Une page rendue pour une personne connectée rouvre la consultation locale.
+  useEffect(() => {
+    if (serverUserId) setLocalLock(false);
+  }, [serverUserId]);
 
   // La file locale, en direct (une vente ajoutée dans un autre onglet apparaît aussi ici).
   useEffect(() => {

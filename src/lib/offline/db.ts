@@ -88,6 +88,10 @@ class LocalDb extends Dexie {
     this.version(2)
       .stores({ categories: 'id', history: '[userId+entity+id], [userId+entity], userId' })
       .upgrade((tx) => tx.table('meta').where('key').startsWith('cursor:').modify({ value: { xid: '0', seq: 0 } }));
+    // Version 3 : catégorie des produits et seuils de stock. Mêmes tables, catalogue retéléchargé.
+    this.version(3)
+      .stores({})
+      .upgrade((tx) => tx.table('meta').where('key').startsWith('cursor:').modify({ value: { xid: '0', seq: 0 } }));
   }
 }
 
@@ -256,6 +260,9 @@ export function historyStore(userId: string, branchId: string, rights: string): 
     },
   };
 }
+
+/** Date de la dernière mise à jour complète des données de cette personne. */
+export const markSynced = (userId: string) => setMeta(`synced-at:${userId}`, Date.now());
 
 export const listHistory = (userId: string, entity: HistoryEntity): Promise<HistoryRow[]> =>
   localDb().history.where('[userId+entity]').equals([userId, entity]).toArray();

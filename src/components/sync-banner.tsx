@@ -24,9 +24,13 @@ export function SyncBanner() {
       {signInNeeded ? (
         <AppLink href="/login" className="font-semibold underline">Se reconnecter</AppLink>
       ) : null}
-      {device || counts.failed > 0 || counts.pending > 0 ? (
-        <AppLink href="/sync" className="ml-auto font-semibold underline">Détails</AppLink>
-      ) : null}
+      <span className="ml-auto flex gap-3">
+        {/* Chargement complet : sans réseau, c'est la copie gardée qui s'ouvre. */}
+        {!online && device ? <a href="/local" className="font-semibold underline">Consulter les données</a> : null}
+        {device || counts.failed > 0 || counts.pending > 0 ? (
+          <AppLink href="/sync" className="font-semibold underline">Détails</AppLink>
+        ) : null}
+      </span>
     </div>
   );
 }

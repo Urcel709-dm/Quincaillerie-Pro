@@ -37,7 +37,15 @@ Aucun prix d'achat ni coût n'est copié sur l'appareil.
 `sync_history` envoie ventes (avec lignes et paiements), achats (sans coût par article),
 fournisseurs, dépenses et mouvements : 90 jours, plus tout ce qui reste à payer. Le RLS
 décide de ce que chacun reçoit ; la copie (`history`) est rangée **par personne** et
-retéléchargée si ses droits changent. Les écrans ne la lisent pas encore (étape 2).
+retéléchargée si ses droits changent.
+
+### Consultation depuis l’appareil (`/local`)
+
+Page sans donnée serveur, gardée par le navigateur : produits, stocks (ventes en attente
+déduites), clients, ventes, crédits, fournisseurs, achats, dépenses, selon les droits du
+profil local. Sans réseau, les adresses de ces listes y mènent. « Se déconnecter » la
+ferme jusqu’à la prochaine connexion (ce n’est pas un chiffrement : code PIN à l’étape 5).
+Les écrans en ligne ne changent pas.
 
 ## 3.3 États d'une opération
 

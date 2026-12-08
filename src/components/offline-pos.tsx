@@ -57,6 +57,7 @@ export function OfflinePos() {
           <h1 className="text-2xl font-bold">Caisse hors ligne</h1>
           <Badge>{profile.branch.code} · {profile.branch.name}</Badge>
           <Badge>{online ? 'En ligne' : 'Hors ligne'}</Badge>
+          <a href="/local" className="ml-auto text-sm font-semibold underline">Consulter les données</a>
         </div>
         {ready === false ? (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

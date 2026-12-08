@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SECTIONS } from '@/lib/offline/views';
 import { routeAccess } from '@/lib/route-access';
 import { sameOrigin } from '@/lib/same-origin';
 
@@ -38,6 +39,12 @@ describe('service worker sans réseau', () => {
 
   it('mène à la caisse gardée sur l’appareil', async () => {
     expect((await navigate('/pos', { cached: { '/offline-pos': 'caisse' } })).text).toBe('caisse');
+  });
+
+  it('mène à la consultation locale pour les listes, pas pour les autres écrans', async () => {
+    const cached = { '/local': 'consultation' };
+    for (const section of SECTIONS) expect((await navigate(`/${section.id}`, { cached })).text, section.id).toBe('consultation');
+    expect((await navigate('/products/new', { cached })).status).toBe(503);
   });
 
   it('rend la réponse du réseau même si le stockage est plein', async () => {

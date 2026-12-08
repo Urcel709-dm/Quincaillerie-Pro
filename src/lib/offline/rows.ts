@@ -15,6 +15,7 @@ export type LocalProduct = {
   price: string | null;
   currency: Currency;
   archived: boolean;
+  categoryId?: string | null;
   /** Texte en minuscules pour la recherche (nom, marque, référence, code-barres). */
   search: string;
 };
@@ -35,6 +36,8 @@ export type LocalStock = {
   branchId: string;
   productId: string;
   quantity: number;
+  /** Seuil d'alerte. */
+  minStock?: number | null;
   price: string | null;
   currency: Currency | null;
 };
@@ -58,6 +61,7 @@ const productRow = z.object({
   sku: text,
   barcode: text,
   brand: text,
+  category_id: text,
   unit: z.string(),
   decimals_allowed: z.boolean(),
   sale_price: num.nullish(),
@@ -79,6 +83,7 @@ export function toLocalProduct(row: unknown): LocalProduct | null {
     price: decimal(r.sale_price),
     currency: r.sale_currency,
     archived: Boolean(r.archived_at),
+    categoryId: r.category_id ?? null,
     search: fold([r.name, r.brand, r.sku, r.barcode].filter(Boolean).join(' ')),
   };
 }
@@ -112,6 +117,7 @@ const stockRow = z.object({
   product_id: z.uuid(),
   branch_id: z.uuid(),
   quantity: num,
+  min_stock: num.nullish(),
   sale_price: num.nullish(),
   sale_currency: currency.nullish(),
 });
@@ -126,6 +132,7 @@ export function toLocalStock(row: unknown): LocalStock | null {
     branchId: r.branch_id,
     productId: r.product_id,
     quantity: Number(r.quantity),
+    minStock: r.min_stock == null ? null : Number(r.min_stock),
     price: own ? decimal(r.sale_price) : null,
     currency: own ? (r.sale_currency ?? null) : null,
   };

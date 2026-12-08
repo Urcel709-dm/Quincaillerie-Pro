@@ -1,17 +1,20 @@
-// Service worker. L'application s'ouvre sans réseau, et la caisse hors ligne
-// (/offline-pos) aussi une fois qu'elle a été ouverte avec du réseau.
+// Service worker. L'application s'ouvre sans réseau, et aussi la caisse hors ligne
+// (/offline-pos) et la consultation (/local) une fois ouvertes avec du réseau.
 //
 // Règles :
 //  - jamais de réponse d'API ni de données en cache (Supabase est un autre domaine,
 //    les actions serveur sont des POST : aucun des deux ne passe ici) ;
 //  - /_next/static/ : fichiers à empreinte, donc cache d'abord ;
-//  - /offline-pos : même page pour tout le monde, réseau d'abord puis copie ;
+//  - /offline-pos et /local : même page pour tout le monde, réseau d'abord puis copie ;
 //  - les autres pages ne sont jamais gardées : sans réseau, /pos et /sync mènent à
-//    la caisse hors ligne, le reste à la page « hors connexion ».
+//    la caisse hors ligne, les écrans de consultation à /local, le reste à la page
+//    « hors connexion ».
 const SHELL = 'qp-shell-v2';
 const STATIC = 'qp-static-v2';
 const OFFLINE = '/offline.html';
 const CASH = '/offline-pos';
+const LOCAL = '/local';
+const LISTS = ['/products', '/inventory', '/customers', '/sales', '/credits', '/suppliers', '/purchases', '/expenses'];
 const FILES = [OFFLINE, '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -87,7 +90,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname === CASH) {
+  if (url.pathname === CASH || url.pathname === LOCAL) {
     event.respondWith(
       networkFirst(request, SHELL).catch(offlinePage),
     );
@@ -98,7 +101,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request).catch(async () => {
         const toCash = url.pathname === '/pos' || url.pathname.startsWith('/pos/') || url.pathname === '/sync';
-        return (toCash ? await caches.match(CASH, { ignoreSearch: true }) : undefined) ?? offlinePage();
+        const copy = toCash ? CASH : LISTS.includes(url.pathname) ? LOCAL : null;
+        return (copy ? await caches.match(copy, { ignoreSearch: true }) : undefined) ?? offlinePage();
       }),
     );
     return;

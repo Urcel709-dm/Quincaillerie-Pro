@@ -32,7 +32,8 @@ function DeviceCard({ branches }: { branches: Branch[] }) {
       {device ? (
         <p className="text-sm">
           Prêt pour le hors ligne : boutique <strong>{ready ? `${ready.code} · ${ready.name}` : profile?.branch.name}</strong>, code appareil{' '}
-          <strong>{device.code}</strong>. Les numéros provisoires commencent par ce code.
+          <strong>{device.code}</strong>. Les numéros provisoires commencent par ce code.{' '}
+          <a href="/local" className="font-semibold underline">Consulter les données gardées ici</a>.
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">Pas encore préparé : choisissez la boutique puis préparez l’appareil (réseau nécessaire).</p>

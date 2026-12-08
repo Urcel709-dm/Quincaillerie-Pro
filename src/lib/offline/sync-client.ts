@@ -9,6 +9,7 @@ import {
   getProfile,
   historyStore,
   localDb,
+  markSynced,
   outboxStore,
   pruneHistory,
   pruneSynced,
@@ -116,6 +117,7 @@ async function syncHistory(userId: string, branchId: string): Promise<{ error: s
       },
     });
     await pruneHistory();
+    await markSynced(userId);
     return { error: null, signIn: false };
   } catch (error) {
     if (error instanceof SyncFailure) return { error: error.message, signIn: error.signIn };
@@ -162,12 +164,16 @@ export async function prepareDevice(branchId: string, label: string): Promise<Pr
 export { catalogReady, getDevice, getProfile };
 
 /**
- * Fait charger la caisse hors ligne par le navigateur (le service worker la garde),
- * avec ses fichiers : sans cela, la page ne s'ouvrirait pas sans réseau.
+ * Fait charger la caisse hors ligne et la consultation par le navigateur (le service
+ * worker les garde), avec leurs fichiers : sans cela, la page ne s'ouvrirait pas sans réseau.
  */
 export async function warmOfflinePage(): Promise<void> {
+  await Promise.all(['/offline-pos', '/local'].map(warm));
+}
+
+async function warm(page: string): Promise<void> {
   try {
-    const response = await fetch('/offline-pos', { credentials: 'same-origin' });
+    const response = await fetch(page, { credentials: 'same-origin' });
     if (!response.ok || response.redirected) return;
     const html = await response.text();
     const found = new Set<string>();
