@@ -41,11 +41,12 @@ async function readLocal(userId: string): Promise<Loaded> {
   };
 }
 
-function Message({ children }: { children: React.ReactNode }) {
+function Message({ children, extra }: { children: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-xl space-y-3 p-6">
       <h1 className="text-2xl font-bold">Données de l’appareil</h1>
       <p className="text-sm text-muted-foreground">{children}</p>
+      {extra}
       <a href="/dashboard" className="font-semibold underline">Ouvrir l’application</a>
     </main>
   );
@@ -86,7 +87,8 @@ export function LocalDataScreen() {
   if (locked) return <Message>Vous êtes déconnecté. Reconnectez-vous avec du réseau pour consulter les données.</Message>;
   if (locked === null) return <Message>Chargement…</Message>;
   if (!profile || !device || !current) {
-    return <Message>Cet appareil n’est pas encore préparé. Connectez-vous avec du réseau une fois : les données seront copiées ici.</Message>;
+    // Accès retiré : la copie est partie, les saisies non envoyées doivent rester récupérables.
+    return <Message extra={<BackupButton />}>Cet appareil n’est pas encore préparé. Connectez-vous avec du réseau une fois : les données seront copiées ici.</Message>;
   }
 
   // Les boutons suivent les droits du profil ; le serveur les revérifie à l'envoi.

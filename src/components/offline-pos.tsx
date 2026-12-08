@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppLink } from '@/components/app-link';
+import { BackupButton } from '@/components/backup-button';
 import { Pos, type PosAdapter } from '@/components/pos';
 import { SyncBanner } from '@/components/sync-banner';
 import { useSync } from '@/components/sync-provider';
@@ -44,6 +45,7 @@ export function OfflinePos() {
         <p className="text-sm text-muted-foreground">
           Cet appareil n’est pas encore préparé. Connectez-vous avec du réseau et ouvrez la caisse une fois : le catalogue sera copié ici.
         </p>
+        <BackupButton />
         <AppLink href="/pos" className="font-semibold underline">Ouvrir la caisse</AppLink>
       </main>
     );
