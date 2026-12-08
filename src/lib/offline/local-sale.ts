@@ -37,6 +37,8 @@ export type LocalSaleInput = {
   soldAt: Date;
   currency: Currency;
   customer: { id: string; name: string; phone: string | null } | null;
+  /** Nom libre pour la facture, sans fiche client. */
+  customerName?: string;
   dueDate?: string;
   discount?: string;
   items: LocalSaleItem[];
@@ -72,12 +74,14 @@ export function buildLocalSale(input: LocalSaleInput): LocalSaleBuild {
   });
   const net = paidIn(received, input.currency, rate);
   const paid = net > total ? total : net;
+  const walkIn = input.customer ? undefined : input.customerName?.trim().slice(0, 120) || undefined;
 
   const payload: Record<string, unknown> = {
     sale_id: input.saleId,
     idempotency_key: input.idempotencyKey,
     currency: input.currency,
     customer_id: input.customer?.id ?? null,
+    ...(walkIn ? { customer_name: walkIn } : {}),
     due_date: input.dueDate ?? null,
     discount: input.discount ?? '0',
     sold_at: input.soldAt.toISOString(),
@@ -103,7 +107,7 @@ export function buildLocalSale(input: LocalSaleInput): LocalSaleBuild {
   const receipt: Receipt = {
     company: input.company,
     branch: input.branch,
-    customer: input.customer ? { name: input.customer.name, phone: input.customer.phone } : null,
+    customer: input.customer ? { name: input.customer.name, phone: input.customer.phone } : walkIn ? { name: walkIn, phone: null } : null,
     cashier: input.cashier,
     number,
     provisional_number: number,

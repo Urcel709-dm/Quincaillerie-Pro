@@ -66,3 +66,7 @@ export function rateFrom(text: string | null): Rate | null {
 }
 
 export { parseAmount };
+
+/** Menu déroulant de la caisse : toute la liste sans saisie, moins de lignes en recherche. */
+export const LIST_LIMIT = 1000;
+export const SEARCH_LIMIT = 50;

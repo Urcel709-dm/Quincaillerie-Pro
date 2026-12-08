@@ -106,7 +106,7 @@ async function screen(userId: string, branchId: string) {
 }
 
 /** Comme la caisse hors ligne : reçu et ligne de file écrits ensemble. */
-async function sell(userId: string, quantity: number, options: { customer?: { id: string; name: string; phone: string | null }; paid?: boolean } = {}) {
+async function sell(userId: string, quantity: number, options: { customer?: { id: string; name: string; phone: string | null }; paid?: boolean; name?: string } = {}) {
   const saleId = crypto.randomUUID();
   const device = (await db.getDevice())!;
   const profile = (await db.getProfile())!;
@@ -116,6 +116,7 @@ async function sell(userId: string, quantity: number, options: { customer?: { id
     const built = buildLocalSale({
       saleId, idempotencyKey: saleId, deviceCode: device.code, counter, soldAt: new Date(), currency: 'CDF',
       customer: options.customer ?? null,
+      customerName: options.name,
       items: [{ productId: product!.id, name: product!.name, unitLabel: product!.unit, quantity: String(quantity), unitPrice: product!.price!, factor: 1 }],
       payments: options.paid === false ? [] : [{ kind: 'payment', method: 'cash', currency: 'CDF', amount: String(30000 * quantity) }],
       rate: rate ? { id: rate.id, cdfPerUsd: rate.cdfPerUsd } : null,
@@ -236,6 +237,22 @@ describe('hors ligne de bout en bout', () => {
     expect((await db.localDb().outbox.get(conflict!.opId))!.state).toBe('synced');
     expect(buildView('inventory', await screen(shop.manager, shop.B)).rows[0]!.value).toBe('-7 pièce');
     expect((await db.listOutbox()).filter((op) => op.state === 'conflict')).toEqual([]);
+  });
+
+  it('le nom du client saisi hors ligne arrive sur la facture ; la caisse liste tout sans saisie', async () => {
+    await openDevice('telephone-1', shop.cashier);
+    await runSync(shop.cashier);
+    expect((await db.searchProductsLocal(shop.B, '')).length).toBe(await db.localDb().products.count());
+
+    world.network = 'down';
+    const sale = await sell(shop.cashier, 1, { name: ' Maman Nzuzi ' });
+    expect((await db.listLocalSales(shop.cashier)).find((s) => s.saleId === sale)!.receipt.customer).toMatchObject({ name: 'Maman Nzuzi' });
+
+    world.network = 'up';
+    await h.admin('update branch_products set quantity = 5 where branch_id = $1 and product_id = $2', [shop.B, shop.cement]);
+    expect((await runSync(shop.cashier)).error).toBeNull();
+    const [invoice] = await h.admin<{ name: string }>(`select snapshot->'customer'->>'name' as name from invoices where sale_id = $1`, [sale]);
+    expect(invoice!.name).toBe('Maman Nzuzi');
   });
 
   it('un compte désactivé perd la copie, pas ses opérations en attente', async () => {

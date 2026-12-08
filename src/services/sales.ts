@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { fromDatabase, toDecimalString } from '@/lib/money';
 import { rpcMessage } from '@/lib/rpc-errors';
 import { createClient } from '@/lib/supabase/server';
+import { LIST_LIMIT, SEARCH_LIMIT } from '@/lib/sales';
 import { shopContext } from '@/services/session';
 import { fieldErrors, type FormState } from '@/validations/auth';
 import { cancelSaleSchema, draftSchema, idSchema, saleSchema, salePaymentSchema } from '@/validations/sales';
@@ -40,23 +41,25 @@ export type SaleProduct = {
 
 const decimal = (value: number | string | null) => (value === null ? null : toDecimalString(fromDatabase(value)));
 
+const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
 export async function searchSaleProducts(branchId: string, q: string): Promise<SaleProduct[]> {
-  const parsed = z.object({ branchId: z.uuid(), q: z.string().trim().min(1).max(80) }).safeParse({ branchId, q });
+  const parsed = z.object({ branchId: z.uuid(), q: z.string().trim().max(80) }).safeParse({ branchId, q });
   if (!parsed.success) return [];
   const shop = await shopContext();
   if (!shop || !shop.organization.branches.some((branch) => branch.id === parsed.data.branchId)) return [];
 
+  // Sans saisie : toute la liste (menu déroulant de la caisse).
   const term = parsed.data.q.replace(/[,()%*\\_]/g, ' ').trim();
-  if (!term) return [];
+  if (parsed.data.q && !term) return [];
   const supabase = await createClient();
-  const found = await supabase
+  let request = supabase
     .from('products')
     .select('id, name, sku, barcode, unit, decimals_allowed, sale_price, sale_currency')
     .eq('organization_id', shop.organization.id)
-    .is('archived_at', null)
-    .or(['name', 'sku', 'barcode', 'brand'].map((column) => `${column}.ilike.%${term}%`).join(','))
-    .order('name')
-    .limit(10);
+    .is('archived_at', null);
+  if (term) request = request.or(['name', 'sku', 'barcode', 'brand'].map((column) => `${column}.ilike.%${term}%`).join(','));
+  const found = await request.order('name').limit(term ? SEARCH_LIMIT : LIST_LIMIT);
   if (found.error || !found.data) return [];
   const rows = z
     .array(
@@ -75,20 +78,27 @@ export async function searchSaleProducts(branchId: string, q: string): Promise<S
   if (!rows.success) return [];
   const ids = rows.data.map((row) => row.id);
 
-  const [stock, units] = await Promise.all([
-    supabase
-      .from('branch_products')
-      .select('product_id, quantity, sale_price, sale_currency')
-      .eq('branch_id', parsed.data.branchId)
-      .in('product_id', ids),
-    supabase
-      .from('product_units')
-      .select('id, product_id, label, factor, sale_price, sale_currency')
-      .eq('organization_id', shop.organization.id)
-      .is('archived_at', null)
-      .in('product_id', ids)
-      .order('factor'),
-  ]);
+  // Par paquets : une longue liste d'identifiants ne tient pas dans une seule adresse.
+  const pages = await Promise.all(
+    chunks(ids, 100).map((part) =>
+      Promise.all([
+        supabase
+          .from('branch_products')
+          .select('product_id, quantity, sale_price, sale_currency')
+          .eq('branch_id', parsed.data.branchId)
+          .in('product_id', part),
+        supabase
+          .from('product_units')
+          .select('id, product_id, label, factor, sale_price, sale_currency')
+          .eq('organization_id', shop.organization.id)
+          .is('archived_at', null)
+          .in('product_id', part)
+          .order('factor'),
+      ]),
+    ),
+  );
+  const stock = { data: pages.flatMap(([page]) => page.data ?? []) };
+  const units = { data: pages.flatMap(([, page]) => page.data ?? []) };
   const branchRows = new Map(
     (stock.data ?? []).map((row: { product_id: string; quantity: number | string; sale_price: number | string | null; sale_currency: 'CDF' | 'USD' | null }) => [row.product_id, row]),
   );
@@ -196,6 +206,7 @@ export async function createSale(input: unknown): Promise<SaleResult> {
       branch_id: d.branchId,
       currency: d.currency,
       customer_id: d.customerId ?? null,
+      ...(d.customerName && !d.customerId ? { customer_name: d.customerName } : {}),
       due_date: d.dueDate ?? null,
       discount: d.discount ?? '0',
       note: d.note ?? null,

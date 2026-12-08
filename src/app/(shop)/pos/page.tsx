@@ -39,6 +39,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     label: draft.label ?? '',
     at: when.format(new Date(draft.created_at)),
     currency: draft.payload.currency,
+    customerName: draft.payload.customerName,
     lines: draft.payload.lines,
   }));
 

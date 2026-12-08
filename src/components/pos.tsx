@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { AppLink } from '@/components/app-link';
 import { InvoiceDocuments } from '@/components/invoice-documents';
 import { SaleReceipt } from '@/components/sale-receipt';
@@ -10,8 +10,10 @@ import { formatMoney, parseAmount, toDecimalString, type Currency } from '@/lib/
 import type { Receipt } from '@/lib/printer/receipt';
 import { isNetworkError } from '@/lib/sync/model';
 import {
+  LIST_LIMIT,
   METHOD_LABELS,
   PAYMENT_METHODS,
+  SEARCH_LIMIT,
   lineTotal,
   paidIn,
   parseQty,
@@ -38,6 +40,8 @@ export type PosSaleInput = {
   branchId: string;
   currency: Currency;
   customer?: CustomerChoice;
+  /** Nom libre pour la facture, sans fiche client. */
+  customerName?: string;
   dueDate?: string;
   discount?: string;
   items: { productId: string; unitId?: string; name: string; unitLabel: string; factor: number; quantity: string; unitPrice: string }[];
@@ -69,6 +73,7 @@ const serverAdapter: PosAdapter = {
       branchId: input.branchId,
       currency: input.currency,
       customerId: input.customer?.id,
+      customerName: input.customerName,
       dueDate: input.dueDate,
       discount: input.discount,
       items: input.items.map((item) => ({ productId: item.productId, unitId: item.unitId, quantity: item.quantity, unitPrice: item.unitPrice })),
@@ -81,6 +86,7 @@ export type DraftView = {
   label: string;
   at: string;
   currency: Currency;
+  customerName?: string;
   lines: { productId: string; unitId?: string; name: string; unitLabel: string; quantity: string; unitPrice: string }[];
 };
 
@@ -131,6 +137,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
   const [lines, setLines] = useState<Line[]>([]);
   const [discountText, setDiscountText] = useState('');
   const [customer, setCustomer] = useState<CustomerChoice | null>(null);
+  const [customerName, setCustomerName] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [payments, setPayments] = useState<Payment[]>([]);
   const [draftId, setDraftId] = useState<string | undefined>();
@@ -166,23 +173,39 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
 
   // --- recherche de produits --------------------------------------------------
   const [term, setTerm] = useState('');
-  const [results, setResults] = useState<SaleProduct[]>([]);
+  const [open, setOpen] = useState(false);
+  const [found, setFound] = useState<{ query: string; items: SaleProduct[] } | null>(null);
   const [, startSearch] = useTransition();
+  const searchBox = useRef<HTMLDivElement>(null);
+  const query = term.trim();
+  // Les résultats de la saisie actuelle ; « Entrée » ne doit jamais ajouter ceux d'une autre.
+  const results = found?.query === query ? found.items : null;
+  const shown = results ?? found?.items ?? null;
+
   useEffect(() => {
-    const query = term.trim();
-    if (!query) return;
+    if (!open) return;
     let current = true;
     const timer = setTimeout(() => {
       startSearch(async () => {
-        const found = await backend.searchProducts(branchId, query).catch(() => (fallback ? fallback.searchProducts(branchId, query) : []));
-        if (current) setResults(found);
+        const items = await backend.searchProducts(branchId, query).catch(() => (fallback ? fallback.searchProducts(branchId, query) : []));
+        if (current) setFound({ query, items });
       });
-    }, 250);
+    }, query ? 250 : 0);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [term, branchId, backend, fallback]);
+  }, [open, query, branchId, backend, fallback]);
+
+  // Un appui en dehors referme la liste.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!searchBox.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
 
   function addProduct(product: SaleProduct, unitId?: string) {
     const unit = product.units.find((entry) => entry.id === unitId);
@@ -215,7 +238,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
       ];
     });
     setTerm('');
-    setResults([]);
+    setOpen(false);
   }
 
   // --- clients ---------------------------------------------------------------
@@ -244,6 +267,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
     setPayments([]);
     setDiscountText('');
     setCustomer(null);
+    setCustomerName('');
     setDueDate('');
     setDraftId(undefined);
     setLabel('');
@@ -257,6 +281,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
     setCurrency(draft.currency);
     setLines(draft.lines.map((line) => ({ ...line, key: newKey(), price: line.unitPrice })));
     setPayments([]);
+    setCustomerName(draft.customerName ?? '');
     setDraftId(draft.id);
     setMessage('Panier repris : vérifiez les prix avant d’encaisser.');
     setIds({ sale: newKey(), key: newKey() });
@@ -297,6 +322,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
       branchId,
       currency,
       customer: customer ?? undefined,
+      customerName: customer ? undefined : customerName.trim() || undefined,
       dueDate: remaining > 0n && dueDate ? dueDate : undefined,
       discount: discount ? toDecimalString(discount) : undefined,
       items: lines.map((line, index) => ({
@@ -337,6 +363,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
         label: label || undefined,
         payload: {
           currency,
+          customerName: customerName.trim() || undefined,
           lines: lines.map((line, index) => ({
             productId: line.productId,
             unitId: line.unitId,
@@ -401,7 +428,8 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
         </Card>
       ) : null}
 
-      <Card className="space-y-3">
+      <Card>
+        <div ref={searchBox} className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 flex-1">
             <label htmlFor="pos-search" className="block text-sm font-medium">Produit (nom, référence ou code-barres)</label>
@@ -409,12 +437,18 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
               id="pos-search"
               type="search"
               value={term}
-              onChange={(event) => setTerm(event.target.value)}
+              onChange={(event) => {
+                setTerm(event.target.value);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              onClick={() => setOpen(true)}
               onKeyDown={(event) => {
+                if (event.key === 'Escape') setOpen(false);
                 // Un lecteur de codes-barres « tape » le code puis Entrée : on ajoute le premier résultat.
-                if (event.key === 'Enter' && results[0]) {
+                if (event.key === 'Enter') {
                   event.preventDefault();
-                  addProduct(results[0]);
+                  if (query && results?.[0]) addProduct(results[0]);
                 }
               }}
               autoComplete="off"
@@ -436,40 +470,51 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
           </div>
         </div>
         {lines.length > 0 ? <p className="text-xs text-muted-foreground">La devise se choisit avant d’ajouter des produits.</p> : null}
-        {term.trim() && results.length > 0 ? (
-          <ul className="divide-y rounded-lg border bg-card text-sm">
-            {results.map((product) => {
-              const base = suggestedPrice({ price: product.price, currency: product.currency }, currency, rate);
-              return (
-                <li key={product.id} className="space-y-2 px-3 py-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <span className="block font-semibold">{product.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {product.sku ? `${product.sku} · ` : ''}en stock : {product.stock} {product.unit}
+        <Button type="button" size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? 'Fermer la liste ▴' : 'Voir les produits ▾'}
+        </Button>
+        {!open ? null : shown === null ? (
+          <p role="status" className="text-sm text-muted-foreground">Chargement des produits…</p>
+        ) : shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{query ? 'Aucun produit trouvé.' : 'Aucun produit à vendre pour le moment.'}</p>
+        ) : (
+          <>
+            <ul className="max-h-96 divide-y overflow-y-auto rounded-lg border bg-card text-sm">
+              {shown.map((product) => {
+                const base = suggestedPrice({ price: product.price, currency: product.currency }, currency, rate);
+                return (
+                  <li key={product.id} className="space-y-2 px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <span className="block font-semibold">{product.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {product.sku ? `${product.sku} · ` : ''}en stock : {product.stock} {product.unit}
+                        </span>
                       </span>
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => addProduct(product)}>
-                      {product.unit} · {base === null ? 'prix à saisir' : money(base, currency)}
-                    </Button>
-                    {product.units.map((unit) => {
-                      const price = suggestedPrice({ price: unit.price, currency: unit.currency }, currency, rate);
-                      return (
-                        <Button key={unit.id} size="sm" variant="outline" onClick={() => addProduct(product, unit.id)}>
-                          {unit.label} · {price === null ? 'prix à saisir' : money(price, currency)}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : term.trim() ? (
-          <p className="text-xs text-muted-foreground">Aucun résultat pour l’instant.</p>
-        ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" onClick={() => addProduct(product)}>
+                        {product.unit} · {base === null ? 'prix à saisir' : money(base, currency)}
+                      </Button>
+                      {product.units.map((unit) => {
+                        const price = suggestedPrice({ price: unit.price, currency: unit.currency }, currency, rate);
+                        return (
+                          <Button key={unit.id} size="sm" variant="outline" onClick={() => addProduct(product, unit.id)}>
+                            {unit.label} · {price === null ? 'prix à saisir' : money(price, currency)}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {shown.length >= (query ? SEARCH_LIMIT : LIST_LIMIT) ? (
+              <p className="text-xs text-muted-foreground">Liste coupée : tapez le nom pour préciser.</p>
+            ) : null}
+          </>
+        )}
+        </div>
       </Card>
 
       <Card className="space-y-3">
@@ -539,6 +584,22 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
             <input id="pos-discount" inputMode="decimal" value={discountText} onChange={(event) => setDiscountText(event.target.value)} className={input} />
           </div>
         ) : null}
+
+        <div className="max-w-md">
+          <label htmlFor="pos-client-name" className="block text-sm font-medium">Nom du client (facultatif)</label>
+          <input
+            id="pos-client-name"
+            value={customer ? customer.name : customerName}
+            readOnly={customer !== null}
+            onChange={(event) => setCustomerName(event.target.value)}
+            maxLength={120}
+            autoComplete="off"
+            className={input}
+          />
+          {customer ? (
+            <button type="button" onClick={() => setCustomer(null)} className="min-h-11 text-sm font-semibold underline">Retirer la fiche client</button>
+          ) : null}
+        </div>
 
         <dl className="space-y-1 border-t pt-3 text-sm">
           <div className="flex justify-between"><dt>Sous-total</dt><dd>{money(subtotal, currency)}</dd></div>
@@ -633,7 +694,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
                       ))}
                     </ul>
                   ) : customerTerm.trim() ? (
-                    <p className="text-xs text-muted-foreground">Aucun client trouvé. Les clients se créent dans une prochaine phase.</p>
+                    <p className="text-xs text-muted-foreground">Aucun client trouvé. Créez d’abord sa fiche dans « Clients ».</p>
                   ) : null}
                 </div>
               )}

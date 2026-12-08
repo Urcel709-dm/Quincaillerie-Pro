@@ -97,16 +97,21 @@ export async function getSale(organizationId: string, id: string): Promise<SaleD
     .element.extend({ branch_id: z.uuid(), subtotal: amount, discount_total: amount })
     .parse(data);
 
-  const [items, payments, returns, customer] = await Promise.all([
+  const [items, payments, returns, customer, invoice] = await Promise.all([
     supabase.from('sale_items').select('line_no, product_name, unit_label, quantity, unit_price, discount, line_total').eq('sale_id', id).order('line_no'),
     supabase.from('payments').select('kind, method, amount, currency, amount_sale_currency, paid_at').eq('sale_id', id).order('paid_at'),
     supabase.from('sale_returns').select('kind, reason, total, created_at').eq('sale_id', id).order('created_at'),
     sale.customer_id ? supabase.from('customers').select('name').eq('id', sale.customer_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    // Sans fiche client, le nom saisi à la caisse n'est que dans la facture.
+    sale.customer_id ? Promise.resolve({ data: null }) : supabase.from('invoices').select('snapshot').eq('sale_id', id).maybeSingle(),
   ]);
   if (items.error || payments.error || returns.error) throw unreadable('le détail de la vente');
   return {
     ...sale,
-    customerName: (customer.data as { name?: string } | null)?.name ?? null,
+    customerName:
+      (customer.data as { name?: string } | null)?.name ??
+      (invoice.data as { snapshot?: { customer?: { name?: string } | null } } | null)?.snapshot?.customer?.name ??
+      null,
     items: itemRows.parse(items.data),
     payments: paymentRows.parse(payments.data),
     returns: returnRows.parse(returns.data),
@@ -120,6 +125,7 @@ const draftRows = z.array(
     created_at: z.string(),
     payload: z.object({
       currency,
+      customerName: z.string().optional(),
       lines: z.array(
         z.object({
           productId: z.uuid(),

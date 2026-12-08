@@ -6,6 +6,7 @@
 // La file d'attente (`outbox`) et les ventes locales ne sont JAMAIS vidées par une
 // mise à jour de schéma ni par une déconnexion : ce sont des ventes réelles.
 
+import { LIST_LIMIT, SEARCH_LIMIT } from '@/lib/sales';
 import Dexie, { type Table } from 'dexie';
 import type { Currency } from '@/lib/money';
 import type { Receipt } from '@/lib/printer/receipt';
@@ -342,13 +343,12 @@ export async function latestRate(): Promise<LocalRate | null> {
 export async function searchProductsLocal(branchId: string, query: string): Promise<SaleProduct[]> {
   const db = localDb();
   const term = fold(query.trim());
-  if (!term) return [];
+  // Sans saisie : toute la liste (menu déroulant de la caisse).
   const matches = await db.products
-    .filter((product) => !product.archived && (product.search.includes(term) || product.barcode === query.trim() || product.sku === query.trim()))
-    .limit(40)
+    .filter((product) => !product.archived && (!term || product.search.includes(term) || product.barcode === query.trim() || product.sku === query.trim()))
     .toArray();
   matches.sort((a, b) => Number(b.barcode === query.trim() || b.sku === query.trim()) - Number(a.barcode === query.trim() || a.sku === query.trim()) || a.name.localeCompare(b.name));
-  const top = matches.slice(0, 10);
+  const top = matches.slice(0, term ? SEARCH_LIMIT : LIST_LIMIT);
   const ids = top.map((product) => product.id);
   const [stocks, units, ops] = await Promise.all([
     db.branchProducts.where('key').anyOf(ids.map((id) => `${branchId}:${id}`)).toArray(),

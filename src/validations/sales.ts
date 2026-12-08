@@ -72,6 +72,8 @@ export const saleSchema = z.object({
   branchId: z.uuid(),
   currency: currencySchema,
   customerId: z.uuid().optional(),
+  /** Nom libre pour la facture, sans fiche client. */
+  customerName: note(120),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide.')
@@ -88,6 +90,7 @@ export const draftSchema = z.object({
   label: note(80),
   payload: z.object({
     currency: currencySchema,
+    customerName: note(120),
     lines: z
       .array(
         z.object({

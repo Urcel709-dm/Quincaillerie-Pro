@@ -36,6 +36,7 @@ export function useQueueSale(): (input: PosSaleInput) => Promise<PosOutcome> {
             soldAt: new Date(),
             currency: input.currency,
             customer: input.customer ? { id: input.customer.id, name: input.customer.name, phone: input.customer.phone } : null,
+            customerName: input.customerName,
             dueDate: input.dueDate,
             discount: input.discount,
             items: input.items,
