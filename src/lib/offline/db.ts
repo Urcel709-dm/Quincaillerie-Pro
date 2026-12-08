@@ -24,6 +24,7 @@ import {
   type LocalUnit,
 } from '@/lib/offline/rows';
 import { historyRows, isExpired, type HistoryEntity, type HistoryPage, type HistoryRow } from '@/lib/offline/history';
+import type { PinRecord } from '@/lib/offline/pin';
 import { currentSpace, databaseName, LEGACY_DB } from '@/lib/offline/space';
 import type { Cursor, PullPage, PullStore, SyncStore } from '@/lib/sync/engine';
 import { estimatedStock, type OutboxOp } from '@/lib/sync/model';
@@ -172,6 +173,54 @@ export const getDevice = () => getMeta<DeviceInfo>('device');
 export const getCachedLogo = (path: string) => getMeta<string>(`logo:${path}`);
 export const saveCachedLogo = (path: string, dataUrl: string) => setMeta(`logo:${path}`, dataUrl);
 export const saveDevice = (device: DeviceInfo) => setMeta('device', device);
+
+// ---------------------------------------------------------------------------
+//  Droits : la copie suit ce que la personne peut voir
+// ---------------------------------------------------------------------------
+
+/**
+ * Efface la copie téléchargée (catalogue, historique, curseurs). La file d'attente,
+ * les reçus, l'appareil et les clients saisis pas encore envoyés restent.
+ */
+export async function purgeCopies(userId: string, { forgetProfile = false } = {}): Promise<void> {
+  const db = localDb();
+  await db.transaction('rw', [db.categories, db.products, db.productUnits, db.branchProducts, db.customers, db.exchangeRates, db.history, db.meta, db.outbox], async () => {
+    const unsent = await db.outbox.filter((op) => op.type === 'customer.create' && op.state !== 'synced' && op.state !== 'discarded').toArray();
+    const keep = (await db.customers.bulkGet(unsent.map((op) => op.opId))).filter((row) => row !== undefined);
+    await Promise.all([db.categories, db.products, db.productUnits, db.branchProducts, db.customers, db.exchangeRates].map((table) => table.clear()));
+    await db.customers.bulkPut(keep);
+    await db.history.where('userId').equals(userId).delete();
+    await db.meta.where('key').startsWith('cursor:').delete();
+    await db.meta.where('key').startsWith(`history:${userId}:`).delete();
+    await db.meta.delete(`synced-at:${userId}`);
+    if (forgetProfile) await db.meta.delete('profile');
+  });
+}
+
+/** Garde le profil reçu du serveur ; si les droits de la personne ont changé, sa copie est refaite. */
+export async function acceptProfile(profile: OfflineProfile): Promise<void> {
+  const stored = await getProfile();
+  const key = `rights:${profile.userId}`;
+  const before = (await getMeta<string>(key)) ?? (stored?.userId === profile.userId ? stored.rights : undefined);
+  if (before !== undefined && before !== profile.rights) await purgeCopies(profile.userId);
+  await setMeta(key, profile.rights);
+  await saveProfile(profile);
+}
+
+/** Accès retiré : la copie et le profil quittent l'appareil, les opérations en attente restent. */
+export async function revokeAccess(userId: string): Promise<void> {
+  if ((await getProfile())?.userId === userId) await purgeCopies(userId, { forgetProfile: true });
+}
+
+// ---------------------------------------------------------------------------
+//  Code PIN
+// ---------------------------------------------------------------------------
+
+export const getPin = (userId: string) => getMeta<PinRecord>(`pin:${userId}`);
+export const savePin = (userId: string, record: PinRecord) => setMeta(`pin:${userId}`, record);
+export const clearPin = async (userId: string) => {
+  await localDb().meta.delete(`pin:${userId}`);
+};
 
 // ---------------------------------------------------------------------------
 //  File d'attente (SyncStore)

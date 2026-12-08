@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { OfflinePos } from '@/components/offline-pos';
+import { PinGate } from '@/components/pin-gate';
 import { SyncProvider } from '@/components/sync-provider';
 
 export const metadata: Metadata = { title: 'Caisse hors ligne' };
@@ -10,7 +11,9 @@ export const metadata: Metadata = { title: 'Caisse hors ligne' };
 export default function Page() {
   return (
     <SyncProvider canSell={false}>
-      <OfflinePos />
+      <PinGate>
+        <OfflinePos />
+      </PinGate>
     </SyncProvider>
   );
 }

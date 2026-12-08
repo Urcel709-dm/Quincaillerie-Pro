@@ -4,6 +4,7 @@
 // Tout ce qui touche au réseau passe par `src/lib/offline/api.ts`.
 
 import {
+  acceptProfile,
   catalogReady,
   getDevice,
   getProfile,
@@ -15,8 +16,8 @@ import {
   pruneSynced,
   pullStore,
   requestPersistence,
+  revokeAccess,
   saveDevice,
-  saveProfile,
   type DeviceInfo,
   type OfflineProfile,
 } from '@/lib/offline/db';
@@ -53,6 +54,9 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
   const device = await getDevice();
   if (!device) return { push: null, pulledRows: 0, error: null, signIn: false, noDevice: true };
 
+  // Les droits d'abord : un droit retiré efface la copie avant tout nouvel échange.
+  const revoked = await refreshRights(userId, device.branchId);
+
   const state: { failure: SyncFailure | null } = { failure: null };
   let push: PushReport | null = null;
   try {
@@ -80,6 +84,9 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
     return { push, pulledRows: 0, error: f.message, signIn: f.signIn, noDevice: false };
   }
 
+  // La file est partie ; sans accès, rien n'est retéléchargé.
+  if (revoked) return { push, pulledRows: 0, error: revoked, signIn: false, noDevice: false };
+
   let pulledRows = 0;
   try {
     const result = await pullChanges(pullStore(device.branchId), {
@@ -99,6 +106,19 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
   const history = await syncHistory(userId, device.branchId);
   if (!history.error) await markSynced(userId);
   return { push, pulledRows, error: history.error, signIn: history.signIn, noDevice: false };
+}
+
+/** Renvoie la raison si l'accès de `userId` est retiré. Une panne ne change rien. */
+async function refreshRights(userId: string, branchId: string): Promise<string | null> {
+  const profile = await loadOfflineProfile(branchId).catch(() => null);
+  if (!profile) return null;
+  if (profile.ok) {
+    if (profile.data.userId === userId) await acceptProfile(profile.data);
+    return null;
+  }
+  if (profile.revoked !== userId) return null;
+  await revokeAccess(userId);
+  return profile.error;
 }
 
 /** Met à jour la copie de l'historique de cette personne. Les ventes sont déjà parties à ce stade. */
@@ -135,7 +155,10 @@ const unsentCount = async (): Promise<number> =>
 export async function prepareDevice(branchId: string, label: string): Promise<PrepareResult> {
   const profile = await loadOfflineProfile(branchId).catch(() => null);
   if (!profile) return { ok: false, error: NO_NETWORK };
-  if (!profile.ok) return { ok: false, error: profile.error };
+  if (!profile.ok) {
+    if (profile.revoked) await revokeAccess(profile.revoked);
+    return { ok: false, error: profile.error };
+  }
 
   let device = await getDevice();
   if (device && device.branchId !== branchId) {
@@ -152,7 +175,7 @@ export async function prepareDevice(branchId: string, label: string): Promise<Pr
     device = { id, code: registered.data.code, branchId };
     await saveDevice(device);
   }
-  await saveProfile(profile.data);
+  await acceptProfile(profile.data);
   // Le logo est gardé sur l'appareil pour les reçus faits sans réseau.
   void resolveLogo(profile.data.company.logo_path);
   await requestPersistence();

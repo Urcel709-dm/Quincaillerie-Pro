@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
+import { DeviceSecurity } from '@/components/device-security';
 import { FormMessage } from '@/components/form-message';
 import { useSync } from '@/components/sync-provider';
 import { Badge } from '@/components/ui/badge';
@@ -165,6 +166,7 @@ export function SyncScreen({ branches, conflicts, canResolve }: { branches: Bran
     <div className="space-y-4">
       <DeviceCard branches={branches} />
       <LocalQueue />
+      <DeviceSecurity />
       {canResolve ? <ServerConflicts conflicts={conflicts} /> : null}
     </div>
   );

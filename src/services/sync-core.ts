@@ -9,6 +9,7 @@ import 'server-only';
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { landingFor } from '@/lib/access';
 import { SIGN_IN_MESSAGE as SIGN_IN, type ActionResult } from '@/lib/offline/api';
 import type { OfflineProfile } from '@/lib/offline/db';
 import { HISTORY_DAYS, type HistoryPage } from '@/lib/offline/history';
@@ -17,7 +18,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { PullPage } from '@/lib/sync/engine';
 import type { ServerResponse } from '@/lib/sync/model';
 import { logoDataUrl } from '@/services/company-queries';
-import { shopContext } from '@/services/session';
+import { getAccess, shopContext } from '@/services/session';
 
 const fail = (error: string, signIn = false): { ok: false; error: string; signIn?: boolean } => ({ ok: false, error, ...(signIn ? { signIn: true } : {}) });
 
@@ -41,10 +42,19 @@ const branchRow = z.object({ id: z.uuid(), code: z.string(), name: z.string(), a
 export async function loadOfflineProfile(branchId: unknown): Promise<ActionResult<OfflineProfile>> {
   const parsed = z.uuid().safeParse(branchId);
   if (!parsed.success) return fail('Boutique inconnue.');
-  const shop = await shopContext();
-  if (!shop) return fail(SIGN_IN, true);
-  if (!shop.organization.permissions.includes('sales.create')) return fail('Vous n’avez pas le droit de vendre.');
-  if (!shop.organization.branches.some((branch) => branch.id === parsed.data)) return fail('Cette boutique ne vous est pas ouverte.');
+  // Droits illisibles (panne) et accès retiré sont deux choses : seul le second efface la copie.
+  let access;
+  try {
+    access = await getAccess();
+  } catch {
+    return fail('Vos droits sont illisibles pour le moment.');
+  }
+  if (!access) return fail(SIGN_IN, true);
+  const revoked = (error: string) => ({ ok: false as const, error, revoked: access.user.id });
+  if (landingFor(access)) return revoked('Votre accès à cette entreprise n’est plus actif.');
+  const shop = { access, organization: access.organizations[0]! };
+  if (!shop.organization.permissions.includes('sales.create')) return revoked('Vous n’avez pas le droit de vendre.');
+  if (!shop.organization.branches.some((branch) => branch.id === parsed.data)) return revoked('Cette boutique ne vous est pas ouverte.');
 
   const supabase = await createClient();
   const [company, branch] = await Promise.all([

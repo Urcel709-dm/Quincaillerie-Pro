@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LocalDataScreen } from '@/components/local-data';
+import { PinGate } from '@/components/pin-gate';
 import { SyncProvider } from '@/components/sync-provider';
 
 export const metadata: Metadata = { title: 'Données de l’appareil' };
@@ -9,7 +10,9 @@ export const metadata: Metadata = { title: 'Données de l’appareil' };
 export default function Page() {
   return (
     <SyncProvider canSell={false}>
-      <LocalDataScreen />
+      <PinGate>
+        <LocalDataScreen />
+      </PinGate>
     </SyncProvider>
   );
 }

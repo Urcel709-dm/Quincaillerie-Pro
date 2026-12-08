@@ -63,6 +63,18 @@ Bandeau en haut des écrans d’un appareil préparé : En ligne · Synchronisé
 en cours, Hors connexion, Serveur injoignable, Erreur de synchronisation ou Session expirée,
 avec le nombre d’opérations en attente, en échec, et l’heure de la dernière synchro réussie.
 
+### Sécurité sur l’appareil (étape 5)
+
+- **Droits** : à chaque synchronisation, les droits sont relus. S’ils changent, la copie
+  (catalogue et historique) est effacée puis retéléchargée ; si l’accès est retiré, elle est
+  effacée avec le profil. La file d’attente et les reçus ne sont jamais touchés. L’effacement
+  n’a lieu que lorsque l’appareil retrouve le réseau avec la session de la personne.
+- **Code PIN** (facultatif, réglé dans « Synchronisation ») : demandé à l’ouverture de la
+  caisse hors ligne et de `/local`, et après 5 minutes en arrière-plan. Empreinte PBKDF2,
+  attente croissante après 5 essais. Il ne chiffre pas la base.
+- **Copie de secours** : export JSON des opérations en attente et de leurs reçus. Il n’est
+  pas réimportable.
+
 ## 3.3 États d'une opération
 
 ```

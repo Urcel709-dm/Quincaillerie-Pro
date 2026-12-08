@@ -2,6 +2,7 @@
 
 import { liveQuery } from 'dexie';
 import { useEffect, useMemo, useState } from 'react';
+import { BackupButton } from '@/components/backup-button';
 import { CustomerForm, ExpenseForm, PaymentForm } from '@/components/local-forms';
 import { SyncBanner } from '@/components/sync-banner';
 import { useSync } from '@/components/sync-provider';
@@ -121,6 +122,8 @@ export function LocalDataScreen() {
           {profile.company.name} · {profile.branch.name} · {profile.userName}
           . L’historique couvre 90 jours et les montants restant dus.
         </p>
+
+        <BackupButton />
 
         <nav aria-label="Rubriques" className="flex flex-wrap gap-2">
           {sections.map((s) => (

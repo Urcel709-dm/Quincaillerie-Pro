@@ -130,11 +130,13 @@ export function SyncProvider({
       failures.current = outcome.error ? failures.current + 1 : 0;
       setError(outcome.error);
       setSignInNeeded(outcome.signIn);
+      // Droits ou accès peuvent avoir changé pendant la synchronisation.
+      await reloadLocal();
     } finally {
       running.current = false;
       setSyncing(false);
     }
-  }, [userId]);
+  }, [userId, reloadLocal]);
 
   const prepare = useCallback(
     async (target: string) => {

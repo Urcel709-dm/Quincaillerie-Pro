@@ -9,7 +9,8 @@ import type { HistoryPage } from '@/lib/offline/history';
 import type { PullPage } from '@/lib/sync/engine';
 import type { ServerResponse } from '@/lib/sync/model';
 
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string; signIn?: boolean };
+/** `revoked` : identifiant de la personne dont l'accès hors ligne est retiré. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string; signIn?: boolean; revoked?: string };
 
 export const SIGN_IN_MESSAGE = 'Votre session a expiré. Reconnectez-vous.';
 const BAD_ANSWER = 'Le serveur ne répond pas correctement pour le moment.';
