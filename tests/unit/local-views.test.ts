@@ -7,6 +7,7 @@ const spaces = (value: string) => value.replace(/\s/g, ' ');
 
 const data = (change: Partial<LocalData> = {}): LocalData => ({
   branchId: id(9),
+  userId: 'u1',
   products: [
     toLocalProduct({ id: id(1), name: 'Ciment', unit: 'sac', decimals_allowed: false, sale_price: 10, sale_currency: 'USD', category_id: id(3) })!,
   ],

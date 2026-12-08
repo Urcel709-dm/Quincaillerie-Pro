@@ -104,3 +104,29 @@ test('Caisse close avant la synchronisation : conflit, puis rattachement à la c
   const [p] = await h.admin(`select cash_session_id from payments where sale_id = $1`, [op.payload.sale_id]);
   assert.equal(p.cash_session_id, next);
 });
+
+test('Saisies hors ligne : client, vente à crédit, règlement et dépense, sans doublon', async () => {
+  const customer = uuid();
+  const sale = uuid();
+  const key = uuid();
+  const expense = uuid();
+  const now = new Date().toISOString();
+  const [{ id: category }] = await h.as(s.cashier, `select id from expense_categories where organization_id = $1 and name = 'Transport'`, [s.O]);
+  // Mêmes champs que ceux préparés par src/lib/offline/local-writes.ts.
+  const ops = [
+    { op_id: customer, type: 'customer.create', payload: { customer_id: customer, name: 'Marie', phone: null, address: null } },
+    { op_id: sale, type: 'sale.create', payload: { ...cashSale(s, 1), sale_id: sale, payments: [], customer_id: customer,
+      items: [{ product_id: s.hammer, quantity: 1, unit_price: 12500 }] } },
+    { op_id: key, type: 'sale.payment', payload: { sale_id: sale, idempotency_key: key, paid_at: now, exchange_rate_id: null,
+      applied_amount: '5000.00', payments: [{ kind: 'payment', method: 'cash', currency: 'CDF', amount: '5000.00', reference: null }] } },
+    { op_id: expense, type: 'expense.create', payload: { expense_id: expense, idempotency_key: expense, category_id: category,
+      description: 'Moto', amount: '2000.00', currency: 'CDF', method: 'cash', spent_on: now.slice(0, 10) } },
+  ];
+  for (const attempt of [1, 2]) {
+    const result = await h.rpc(s.cashier, 'sync_push', device, ops);
+    assert.deepEqual(result.map((r) => r.status), ['applied', 'applied', 'applied', 'applied'], `envoi ${attempt} : ${JSON.stringify(result)}`);
+  }
+  const [row] = await h.admin(`select paid_total, balance_due from sales where id = $1`, [sale]);
+  assert.deepEqual([Number(row.paid_total), Number(row.balance_due)], [5000, 7500]);
+  assert.equal(Number((await h.admin(`select count(*) c from expenses where id = $1`, [expense]))[0].c), 1);
+});

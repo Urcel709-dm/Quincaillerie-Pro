@@ -47,6 +47,16 @@ profil local. Sans réseau, les adresses de ces listes y mènent. « Se déconne
 ferme jusqu’à la prochaine connexion (ce n’est pas un chiffrement : code PIN à l’étape 5).
 Les écrans en ligne ne changent pas.
 
+### Saisies hors ligne (étape 3)
+
+Sur `/local`, selon les droits : nouveau client (nom, téléphone, adresse), règlement d’un
+crédit (y compris sur une vente encore en file), dépense (sans justificatif). Chaque saisie
+part par la même file que les ventes. Un règlement attend la réponse de sa vente, une vente
+attend celle de son nouveau client. Aucune migration.
+
+Le serveur décide à l’envoi : un paiement en espèces sans caisse ouverte devient un conflit
+à arbitrer.
+
 ## 3.3 États d'une opération
 
 ```

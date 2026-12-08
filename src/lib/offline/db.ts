@@ -200,6 +200,15 @@ export async function pruneSynced(olderThanMs = 7 * 24 * 3600 * 1000): Promise<v
   await localDb().outbox.where('state').equals('synced').and((op) => op.createdAt < limit).delete();
 }
 
+/** Met une saisie en file ; un nouveau client est visible aussitôt, y compris à la caisse. */
+export async function queueOp(op: OutboxOp, customer?: LocalCustomer): Promise<void> {
+  const db = localDb();
+  await db.transaction('rw', [db.outbox, db.customers], async () => {
+    await db.outbox.add(op);
+    if (customer) await db.customers.put(customer);
+  });
+}
+
 // ---------------------------------------------------------------------------
 //  Descendant : le catalogue (PullStore)
 // ---------------------------------------------------------------------------

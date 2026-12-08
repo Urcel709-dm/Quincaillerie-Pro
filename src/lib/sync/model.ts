@@ -56,14 +56,26 @@ export function retryDelayMs(attempts: number): number {
   return Math.min(5_000 * 2 ** Math.max(0, attempts - 1), 300_000);
 }
 
+/** Opération qui doit passer avant celle-ci : la vente d'un règlement, le client d'une vente. */
+export function dependencyOf(op: OutboxOp): string | null {
+  const id = op.type === 'sale.payment' ? op.payload.sale_id : op.type === 'sale.create' ? op.payload.customer_id : null;
+  return typeof id === 'string' ? id : null;
+}
+
 /**
  * Opérations à envoyer pour cet utilisateur, dans l'ordre de création, 200 au plus.
  * « syncing » compris : un envoi interrompu (application fermée) doit repartir. Le
  * serveur reconnaît l'identifiant, rien n'est compté deux fois.
+ *
+ * Une opération attend que sa dépendance ait reçu une réponse (elle part au lot
+ * suivant). Si la dépendance est refusée, elle part quand même : le serveur la
+ * refuse et un responsable la voit, au lieu qu'elle reste cachée sur l'appareil.
  */
 export function nextBatch(ops: readonly OutboxOp[], userId: string, max = MAX_BATCH): OutboxOp[] {
-  return ops
-    .filter((op) => op.userId === userId && (op.state === 'pending' || op.state === 'syncing'))
+  const waiting = ops.filter((op) => op.userId === userId && (op.state === 'pending' || op.state === 'syncing'));
+  const unanswered = new Set(waiting.map((op) => op.opId));
+  return waiting
+    .filter((op) => !unanswered.has(dependencyOf(op) ?? ''))
     .sort((a, b) => a.createdAt - b.createdAt)
     .slice(0, max);
 }
