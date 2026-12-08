@@ -2,7 +2,7 @@
 // interfaces. Le navigateur fournit la vraie base locale et les actions serveur ;
 // les tests fournissent une mémoire et un faux serveur.
 
-import { applyResponse, nextBatch, type OutboxOp, type ServerResponse } from '@/lib/sync/model';
+import { applyResponse, MAX_BATCH, nextBatch, type OutboxOp, type ServerResponse } from '@/lib/sync/model';
 
 export type SyncStore = {
   listOps(): Promise<OutboxOp[]>;
@@ -57,6 +57,25 @@ export async function pushOutbox(store: SyncStore, transport: PushTransport, use
     // Rien de décidé par le serveur sur ce lot : inutile de boucler, on réessaiera plus tard.
     if (!progressed) return report;
   }
+}
+
+/**
+ * Redemande au serveur le sort des opérations en conflit ou refusées : un responsable
+ * a pu les accepter ou les abandonner. Le serveur reconnaît leur identifiant et
+ * répond leur état sans les rejouer.
+ */
+export async function refreshFailed(store: SyncStore, transport: PushTransport, userId: string): Promise<void> {
+  const failed = (await store.listOps())
+    .filter((op) => op.userId === userId && (op.state === 'conflict' || op.state === 'rejected'))
+    .slice(0, MAX_BATCH);
+  if (failed.length === 0) return;
+  const responses = await transport.push(failed.map((op) => ({ op_id: op.opId, type: op.type, payload: op.payload })));
+  const byId = new Map(responses.map((response) => [response.op_id, response]));
+  const decided = failed.flatMap((op) => {
+    const response = byId.get(op.opId);
+    return response && (response.status === 'applied' || response.status === 'discarded') ? [applyResponse(op, response)] : [];
+  });
+  if (decided.length) await store.putOps(decided);
 }
 
 // ---------------------------------------------------------------------------

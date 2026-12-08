@@ -75,6 +75,18 @@ avec le nombre d’opérations en attente, en échec, et l’heure de la derniè
 - **Copie de secours** : export JSON des opérations en attente et de leurs reçus. Il n’est
   pas réimportable.
 
+### Décisions du responsable
+
+À chaque synchronisation, l’appareil redemande l’état de ses opérations en conflit ou
+refusées (même identifiant : rien n’est rejoué). Acceptées ou abandonnées, elles quittent
+la liste des échecs et ne pèsent plus sur le stock estimé.
+
+### Essais de bout en bout
+
+`tests/contract/hors-ligne.test.ts` : code de l’appareil, adresses `/api/sync` et toutes les
+migrations (PGlite). Coupure, réponse perdue, deux appareils sur le même stock, arbitrage,
+compte désactivé. Restent à faire : le projet Supabase d’essai et les vrais téléphones.
+
 ## 3.3 États d'une opération
 
 ```

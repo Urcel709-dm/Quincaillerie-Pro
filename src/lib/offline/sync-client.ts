@@ -23,7 +23,7 @@ import {
 } from '@/lib/offline/db';
 import { loadOfflineProfile, pullCatalog, pullHistory, pushOperations, registerDevice } from '@/lib/offline/api';
 import { resolveLogo } from '@/lib/offline/brand';
-import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
+import { pullChanges, pushOutbox, refreshFailed, type PullPage, type PushReport } from '@/lib/sync/engine';
 import { isNetworkError, NO_NETWORK } from '@/lib/sync/model';
 
 class SyncFailure extends Error {
@@ -59,21 +59,20 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
 
   const state: { failure: SyncFailure | null } = { failure: null };
   let push: PushReport | null = null;
+  const transport = {
+    push: async (ops: Parameters<typeof pushOperations>[0]['ops']) => {
+      const result = await pushOperations({ deviceId: device.id, userId, ops });
+      if (!result.ok) {
+        state.failure = new SyncFailure(result.error, result.signIn);
+        throw state.failure;
+      }
+      return result.data;
+    },
+  };
   try {
-    push = await pushOutbox(
-      outboxStore,
-      {
-        push: async (ops) => {
-          const result = await pushOperations({ deviceId: device.id, userId, ops });
-          if (!result.ok) {
-            state.failure = new SyncFailure(result.error, result.signIn);
-            throw state.failure;
-          }
-          return result.data;
-        },
-      },
-      userId,
-    );
+    push = await pushOutbox(outboxStore, transport, userId);
+    // Avant la réception : le stock reçu tient compte des décisions du responsable.
+    if (!state.failure && !push.networkError) await refreshFailed(outboxStore, transport, userId);
   } catch (error) {
     // pushOutbox ne laisse pas passer d'erreur ; garde-fou.
     state.failure ??= new SyncFailure(isNetworkError(error) ? NO_NETWORK : 'Envoi impossible pour le moment.');
@@ -81,7 +80,8 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
   if (push?.networkError && !state.failure) state.failure = new SyncFailure(NO_NETWORK);
   if (state.failure) {
     const f = state.failure;
-    return { push, pulledRows: 0, error: f.message, signIn: f.signIn, noDevice: false };
+    // Un accès retiré fait aussi échouer l'envoi : c'est la vraie raison à afficher.
+    return { push, pulledRows: 0, error: revoked ?? f.message, signIn: revoked ? false : f.signIn, noDevice: false };
   }
 
   // La file est partie ; sans accès, rien n'est retéléchargé.
