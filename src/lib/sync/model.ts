@@ -137,6 +137,8 @@ export function estimatedStock(serverQuantity: number, productId: string, ops: r
   return Math.round((serverQuantity - sold) * 1000) / 1000;
 }
 
+export const NO_NETWORK = 'Pas de réseau : la synchronisation reprendra dès son retour.';
+
 /** Une erreur de réseau (hors ligne, serveur injoignable), à distinguer d'un refus du serveur. */
 export function isNetworkError(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;

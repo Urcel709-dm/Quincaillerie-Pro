@@ -2,7 +2,7 @@
 
 import { liveQuery } from 'dexie';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { getDevice, getProfile, listOutbox, type OfflineProfile } from '@/lib/offline/db';
+import { getDevice, getProfile, getSyncedAt, listOutbox, type OfflineProfile } from '@/lib/offline/db';
 import { setLocalLock } from '@/lib/offline/lock';
 import { selectSpace } from '@/lib/offline/space';
 import { prepareDevice, runSync, warmOfflinePage, type PrepareResult } from '@/lib/offline/sync-client';
@@ -18,6 +18,8 @@ type SyncContextValue = {
   error: string | null;
   /** La session a expiré : il faut se reconnecter. */
   signInNeeded: boolean;
+  /** Dernière synchronisation complète et réussie de cette personne. */
+  lastSync: number | null;
   /** Boutique pour laquelle l'appareil est prêt (code de l'appareil), sinon null. */
   device: { code: string; branchId: string } | null;
   profile: OfflineProfile | null;
@@ -35,6 +37,7 @@ const SyncContext = createContext<SyncContextValue>({
   syncing: false,
   error: null,
   signInNeeded: false,
+  lastSync: null,
   device: null,
   profile: null,
   syncNow: async () => {},
@@ -83,6 +86,7 @@ export function SyncProvider({
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signInNeeded, setSignInNeeded] = useState(false);
+  const [lastSync, setLastSync] = useState<number | null>(null);
   const running = useRef(false);
   const failures = useRef(0);
   const userId = serverUserId ?? profile?.userId ?? null;
@@ -97,6 +101,12 @@ export function SyncProvider({
     const subscription = liveQuery(() => listOutbox()).subscribe({ next: setOps, error: () => setOps([]) });
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    const subscription = liveQuery(() => getSyncedAt(userId)).subscribe({ next: (at) => setLastSync(at ?? null), error: () => setLastSync(null) });
+    return () => subscription.unsubscribe();
+  }, [userId]);
 
   const reloadLocal = useCallback(async () => {
     const [storedProfile, storedDevice] = await Promise.all([getProfile(), getDevice()]);
@@ -179,8 +189,8 @@ export function SyncProvider({
   }, [online, userId, syncNow, pending]);
 
   const value = useMemo<SyncContextValue>(
-    () => ({ online, userId, counts: summarize(ops), ops, syncing, error, signInNeeded, device, profile, syncNow, prepare }),
-    [online, userId, ops, syncing, error, signInNeeded, device, profile, syncNow, prepare],
+    () => ({ online, userId, counts: summarize(ops), ops, syncing, error, signInNeeded, lastSync, device, profile, syncNow, prepare }),
+    [online, userId, ops, syncing, error, signInNeeded, lastSync, device, profile, syncNow, prepare],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

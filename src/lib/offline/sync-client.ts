@@ -23,7 +23,7 @@ import {
 import { loadOfflineProfile, pullCatalog, pullHistory, pushOperations, registerDevice } from '@/lib/offline/api';
 import { resolveLogo } from '@/lib/offline/brand';
 import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
-import { isNetworkError } from '@/lib/sync/model';
+import { isNetworkError, NO_NETWORK } from '@/lib/sync/model';
 
 class SyncFailure extends Error {
   constructor(
@@ -44,8 +44,6 @@ export type SyncOutcome = {
   /** Pas d'appareil préparé : rien à synchroniser. */
   noDevice: boolean;
 };
-
-const NO_NETWORK = 'Pas de réseau : la synchronisation reprendra dès son retour.';
 
 /**
  * Envoie la file de `userId` puis met le catalogue à jour. Ne lève jamais d'erreur :
@@ -99,6 +97,7 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
   }
   await pruneSynced();
   const history = await syncHistory(userId, device.branchId);
+  if (!history.error) await markSynced(userId);
   return { push, pulledRows, error: history.error, signIn: history.signIn, noDevice: false };
 }
 
@@ -117,7 +116,6 @@ async function syncHistory(userId: string, branchId: string): Promise<{ error: s
       },
     });
     await pruneHistory();
-    await markSynced(userId);
     return { error: null, signIn: false };
   } catch (error) {
     if (error instanceof SyncFailure) return { error: error.message, signIn: error.signIn };

@@ -272,6 +272,7 @@ export function historyStore(userId: string, branchId: string, rights: string): 
 
 /** Date de la dernière mise à jour complète des données de cette personne. */
 export const markSynced = (userId: string) => setMeta(`synced-at:${userId}`, Date.now());
+export const getSyncedAt = (userId: string) => getMeta<number>(`synced-at:${userId}`);
 
 export const listHistory = (userId: string, entity: HistoryEntity): Promise<HistoryRow[]> =>
   localDb().history.where('[userId+entity]').equals([userId, entity]).toArray();

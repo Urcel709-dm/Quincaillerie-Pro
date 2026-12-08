@@ -57,6 +57,12 @@ attend celle de son nouveau client. Aucune migration.
 Le serveur décide à l’envoi : un paiement en espèces sans caisse ouverte devient un conflit
 à arbitrer.
 
+### Indicateur d’état (étape 4)
+
+Bandeau en haut des écrans d’un appareil préparé : En ligne · Synchronisé, Synchronisation
+en cours, Hors connexion, Serveur injoignable, Erreur de synchronisation ou Session expirée,
+avec le nombre d’opérations en attente, en échec, et l’heure de la dernière synchro réussie.
+
 ## 3.3 États d'une opération
 
 ```

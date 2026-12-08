@@ -14,7 +14,7 @@ import { catalogReady, latestRate } from '@/lib/offline/db';
  * Cette page est conservée par le navigateur pour s'ouvrir sans réseau.
  */
 export function OfflinePos() {
-  const { profile, device, online, userId } = useSync();
+  const { profile, device, userId } = useSync();
   const queueSale = useQueueSale();
   const [rate, setRate] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean | null>(null);
@@ -56,7 +56,6 @@ export function OfflinePos() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">Caisse hors ligne</h1>
           <Badge>{profile.branch.code} · {profile.branch.name}</Badge>
-          <Badge>{online ? 'En ligne' : 'Hors ligne'}</Badge>
           <a href="/local" className="ml-auto text-sm font-semibold underline">Consulter les données</a>
         </div>
         {ready === false ? (

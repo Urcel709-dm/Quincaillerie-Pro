@@ -18,17 +18,16 @@ const openedAt = typeof window === 'undefined' ? '' : window.location.pathname;
 
 const SHOWN = 100;
 
-type Loaded = Omit<LocalData, 'branchId' | 'userId' | 'ops'> & { syncedAt: number | null };
+type Loaded = Omit<LocalData, 'branchId' | 'userId' | 'ops'>;
 
 async function readLocal(userId: string): Promise<Loaded> {
   const db = localDb();
-  const [products, stocks, customers, categories, localSales, synced, ...history] = await Promise.all([
+  const [products, stocks, customers, categories, localSales, ...history] = await Promise.all([
     db.products.toArray(),
     db.branchProducts.toArray(),
     db.customers.toArray(),
     db.categories.toArray(),
     listLocalSales(userId),
-    db.meta.get(`synced-at:${userId}`),
     ...HISTORY_ENTITIES.map((entity) => listHistory(userId, entity)),
   ]);
   return {
@@ -37,7 +36,6 @@ async function readLocal(userId: string): Promise<Loaded> {
     customers,
     categories,
     localSales,
-    syncedAt: (synced?.value as number | undefined) ?? null,
     history: Object.fromEntries(HISTORY_ENTITIES.map((entity, i) => [entity, (history[i] ?? []).map((r) => r.data)])) as Loaded['history'],
   };
 }
@@ -121,7 +119,6 @@ export function LocalDataScreen() {
         </div>
         <p className="text-sm text-muted-foreground">
           {profile.company.name} · {profile.branch.name} · {profile.userName}
-          {loaded?.syncedAt ? ` · mis à jour le ${new Date(loaded.syncedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}
           . L’historique couvre 90 jours et les montants restant dus.
         </p>
 
