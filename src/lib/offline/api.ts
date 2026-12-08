@@ -5,6 +5,7 @@
 // Une panne de réseau lève une erreur ; un refus du serveur est une réponse.
 
 import type { OfflineProfile } from '@/lib/offline/db';
+import type { HistoryPage } from '@/lib/offline/history';
 import type { PullPage } from '@/lib/sync/engine';
 import type { ServerResponse } from '@/lib/sync/model';
 
@@ -36,4 +37,6 @@ export const pushOperations = (input: {
   ops: { op_id: string; type: string; payload: Record<string, unknown> }[];
 }) => call<ServerResponse[]>('push', input);
 export const pullCatalog = (input: { branchId: string; xid: string; seq: number }) => call<PullPage>('pull', input);
+/** `data: null` : la base n'a pas encore la migration de l'historique. */
+export const pullHistory = (input: { branchId: string; xid: string; seq: number }) => call<HistoryPage | null>('history', input);
 export const loadLogo = (path: string) => call<string | null>('logo', { path });

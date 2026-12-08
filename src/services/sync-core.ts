@@ -11,6 +11,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { SIGN_IN_MESSAGE as SIGN_IN, type ActionResult } from '@/lib/offline/api';
 import type { OfflineProfile } from '@/lib/offline/db';
+import { HISTORY_DAYS, type HistoryPage } from '@/lib/offline/history';
 import { rpcMessage } from '@/lib/rpc-errors';
 import { createClient } from '@/lib/supabase/server';
 import type { PullPage } from '@/lib/sync/engine';
@@ -78,6 +79,7 @@ export async function loadOfflineProfile(branchId: unknown): Promise<ActionResul
       },
       branch: b.data,
       branches: shop.organization.branches,
+      rights: [shop.organization.role, ...[...permissions].sort()].join(' '),
       flags: {
         canPay: permissions.includes('payments.record'),
         canOverride: permissions.includes('sales.price_override'),
@@ -199,6 +201,42 @@ export async function pullCatalog(input: unknown): Promise<ActionResult<PullPage
   });
   if (error) return fail(rpcMessage(error, 'Mise à jour du catalogue impossible pour le moment.'));
   const page = pageSchema.safeParse(data);
+  return page.success ? { ok: true, data: page.data } : fail('Réponse inattendue du serveur.');
+}
+
+// ---------------------------------------------------------------------------
+//  Réception de l'historique (migration 0011)
+// ---------------------------------------------------------------------------
+
+const historySchema = z.object({
+  after_xid: z.string(),
+  after_seq: z.number(),
+  count: z.number(),
+  sales: rows,
+  purchases: rows,
+  suppliers: rows,
+  expense_categories: rows,
+  expenses: rows,
+  movements: rows,
+});
+
+export async function pullHistory(input: unknown): Promise<ActionResult<HistoryPage | null>> {
+  const parsed = pullSchema.safeParse(input);
+  if (!parsed.success) return fail('Curseur invalide.');
+  const shop = await shopContext();
+  if (!shop) return fail(SIGN_IN, true);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('sync_history', {
+    p_branch: parsed.data.branchId,
+    p_after_xid: parsed.data.xid,
+    p_after_seq: parsed.data.seq,
+    p_limit: 200,
+    p_days: HISTORY_DAYS,
+  });
+  // Fonction absente : la migration n'est pas encore passée, le reste continue de marcher.
+  if (error?.code === 'PGRST202') return { ok: true, data: null };
+  if (error) return fail(rpcMessage(error, 'Mise à jour de l’historique impossible pour le moment.'));
+  const page = historySchema.safeParse(data);
   return page.success ? { ok: true, data: page.data } : fail('Réponse inattendue du serveur.');
 }
 

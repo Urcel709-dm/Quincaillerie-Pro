@@ -32,6 +32,13 @@ des adresses fixes (`/api/sync/…`) qui vérifient l’origine et la session.
 
 Aucun prix d'achat ni coût n'est copié sur l'appareil.
 
+### Historique (migration 0011)
+
+`sync_history` envoie ventes (avec lignes et paiements), achats (sans coût par article),
+fournisseurs, dépenses et mouvements : 90 jours, plus tout ce qui reste à payer. Le RLS
+décide de ce que chacun reçoit ; la copie (`history`) est rangée **par personne** et
+retéléchargée si ses droits changent. Les écrans ne la lisent pas encore (étape 2).
+
 ## 3.3 États d'une opération
 
 ```

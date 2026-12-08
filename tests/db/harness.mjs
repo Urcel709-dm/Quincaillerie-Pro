@@ -34,16 +34,20 @@ const SUPABASE_STUB = `
 
 export const uuid = randomUUID;
 
-export async function createDatabase() {
+export async function createDatabase({ until = '9999' } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
-  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
+  const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
+  const run = async (file) => {
     try {
       await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
     } catch (e) {
       throw new Error(`${file} : ${e.message} (position ${e.position ?? '?'}) ${e.where ?? ''}`);
     }
-  }
+  };
+  for (const file of files.filter((f) => f.slice(0, 4) <= until)) await run(file);
+  /** Applique ensuite une migration, sur une base qui contient déjà des données. */
+  const apply = (number) => run(files.find((f) => f.startsWith(number)));
 
   /** Exécute une requête avec les droits d'un compte connecté (null = anonyme). */
   async function as(userId, sql, params = []) {
@@ -80,7 +84,7 @@ export async function createDatabase() {
     return id;
   }
 
-  return { db, as, rpc, admin, createUser };
+  return { db, as, rpc, admin, createUser, apply };
 }
 
 const isUuidArray = (a) => Array.isArray(a) && a.every((x) => typeof x === 'string');

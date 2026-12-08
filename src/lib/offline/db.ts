@@ -23,6 +23,7 @@ import {
   type LocalStock,
   type LocalUnit,
 } from '@/lib/offline/rows';
+import { historyRows, isExpired, type HistoryEntity, type HistoryPage, type HistoryRow } from '@/lib/offline/history';
 import { currentSpace, databaseName, LEGACY_DB } from '@/lib/offline/space';
 import type { Cursor, PullPage, PullStore, SyncStore } from '@/lib/sync/engine';
 import { estimatedStock, type OutboxOp } from '@/lib/sync/model';
@@ -48,6 +49,8 @@ export type OfflineProfile = {
   company: Receipt['company'];
   branch: { id: string; code: string; name: string; address: string | null; phone: string | null };
   branches: { id: string; code: string; name: string }[];
+  /** Empreinte des droits : si elle change, l'historique est retéléchargé. */
+  rights?: string;
   flags: { canPay: boolean; canOverride: boolean; canDiscount: boolean; canCredit: boolean };
   savedAt: number;
 };
@@ -65,6 +68,8 @@ class LocalDb extends Dexie {
   outbox!: Table<OutboxOp, string>;
   localSales!: Table<LocalSaleRecord, string>;
   meta!: Table<MetaRow, string>;
+  categories!: Table<Record<string, unknown>, string>;
+  history!: Table<HistoryRow, [string, string, string]>;
 
   constructor(name: string) {
     super(name);
@@ -78,6 +83,11 @@ class LocalDb extends Dexie {
       localSales: 'saleId, userId, createdAt',
       meta: 'key',
     });
+    // Version 2 : catégories et historique. Le catalogue est retéléchargé une fois
+    // (curseur à zéro) ; la file d'attente et les reçus ne bougent pas.
+    this.version(2)
+      .stores({ categories: 'id', history: '[userId+entity+id], [userId+entity], userId' })
+      .upgrade((tx) => tx.table('meta').where('key').startsWith('cursor:').modify({ value: { xid: '0', seq: 0 } }));
   }
 }
 
@@ -199,7 +209,8 @@ export function pullStore(branchId: string): PullStore {
     async applyPage(page: PullPage) {
       const db = localDb();
       // Lignes et curseur dans une même transaction : aucun curseur ne devance les données.
-      await db.transaction('rw', [db.products, db.productUnits, db.branchProducts, db.customers, db.exchangeRates, db.meta], async () => {
+      await db.transaction('rw', [db.categories, db.products, db.productUnits, db.branchProducts, db.customers, db.exchangeRates, db.meta], async () => {
+        await db.categories.bulkPut(page.categories.filter((row) => typeof row.id === 'string'));
         await db.products.bulkPut(mapRows(page.products, toLocalProduct));
         await db.productUnits.bulkPut(mapRows(page.product_units, toLocalUnit));
         await db.branchProducts.bulkPut(mapRows(page.branch_products, toLocalStock));
@@ -213,6 +224,44 @@ export function pullStore(branchId: string): PullStore {
 
 export async function catalogReady(branchId: string): Promise<boolean> {
   return (await getMeta<Cursor>(`cursor:${branchId}`)) !== undefined;
+}
+
+// ---------------------------------------------------------------------------
+//  Descendant : l'historique, une copie par personne
+// ---------------------------------------------------------------------------
+
+export function historyStore(userId: string, branchId: string, rights: string): PullStore<HistoryPage> {
+  const cursorKey = `history:${userId}:${branchId}`;
+  const rightsKey = `history-rights:${userId}:${branchId}`;
+  return {
+    async getCursor(): Promise<Cursor> {
+      const db = localDb();
+      return db.transaction('rw', [db.history, db.meta], async () => {
+        const seen = (await db.meta.get(rightsKey))?.value as string | undefined;
+        if (seen !== undefined && seen !== rights) {
+          // Droits changés : la copie ne correspond plus à ce que la personne peut voir.
+          await db.history.where('userId').equals(userId).delete();
+          await db.meta.delete(cursorKey);
+        }
+        await db.meta.put({ key: rightsKey, value: rights });
+        return ((await db.meta.get(cursorKey))?.value as Cursor | undefined) ?? { xid: '0', seq: 0 };
+      });
+    },
+    async applyPage(page) {
+      const db = localDb();
+      await db.transaction('rw', [db.history, db.meta], async () => {
+        await db.history.bulkPut(historyRows(page, userId));
+        await db.meta.put({ key: cursorKey, value: { xid: page.after_xid, seq: page.after_seq } satisfies Cursor });
+      });
+    },
+  };
+}
+
+export const listHistory = (userId: string, entity: HistoryEntity): Promise<HistoryRow[]> =>
+  localDb().history.where('[userId+entity]').equals([userId, entity]).toArray();
+
+export async function pruneHistory(now = Date.now()): Promise<void> {
+  await localDb().history.filter((row) => isExpired(row, now)).delete();
 }
 
 // ---------------------------------------------------------------------------

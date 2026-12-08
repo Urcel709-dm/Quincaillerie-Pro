@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { sameOrigin } from '@/lib/same-origin';
-import { loadLogo, loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/services/sync-core';
+import { loadLogo, loadOfflineProfile, pullCatalog, pullHistory, pushOperations, registerDevice } from '@/services/sync-core';
 
 // Synchronisation hors connexion. Même session (cookies) et mêmes contrôles que le
 // reste de l'application : la base vérifie les droits, le stock et les montants.
@@ -10,6 +10,7 @@ const HANDLERS: Record<string, (body: Record<string, unknown>) => Promise<unknow
   register: registerDevice,
   push: pushOperations,
   pull: pullCatalog,
+  history: pullHistory,
   logo: (body) => loadLogo(body.path),
 };
 

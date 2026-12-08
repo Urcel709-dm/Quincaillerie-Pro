@@ -77,18 +77,23 @@ export type PullPage = {
   exchange_rates: Record<string, unknown>[];
 };
 
-export type PullStore = {
+type Page = { after_xid: string; after_seq: number; count: number };
+
+export type PullStore<P extends Page = PullPage> = {
   getCursor(): Promise<Cursor>;
   /** Écrit les lignes reçues ET le nouveau curseur en une seule transaction locale. */
-  applyPage(page: PullPage): Promise<void>;
+  applyPage(page: P): Promise<void>;
 };
 
-export type PullTransport = {
-  pull(cursor: Cursor): Promise<PullPage>;
+export type PullTransport<P extends Page = PullPage> = {
+  pull(cursor: Cursor): Promise<P>;
 };
 
 /** Répète jusqu'à `count = 0`. Garde-fou : 200 pages au plus par passage. */
-export async function pullChanges(store: PullStore, transport: PullTransport): Promise<{ pages: number; rows: number }> {
+export async function pullChanges<P extends Page = PullPage>(
+  store: PullStore<P>,
+  transport: PullTransport<P>,
+): Promise<{ pages: number; rows: number }> {
   let pages = 0;
   let rows = 0;
   while (pages < 200) {

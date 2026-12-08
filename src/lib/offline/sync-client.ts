@@ -7,8 +7,10 @@ import {
   catalogReady,
   getDevice,
   getProfile,
+  historyStore,
   localDb,
   outboxStore,
+  pruneHistory,
   pruneSynced,
   pullStore,
   requestPersistence,
@@ -17,7 +19,7 @@ import {
   type DeviceInfo,
   type OfflineProfile,
 } from '@/lib/offline/db';
-import { loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/lib/offline/api';
+import { loadOfflineProfile, pullCatalog, pullHistory, pushOperations, registerDevice } from '@/lib/offline/api';
 import { resolveLogo } from '@/lib/offline/brand';
 import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
 import { isNetworkError } from '@/lib/sync/model';
@@ -95,7 +97,30 @@ export async function runSync(userId: string): Promise<SyncOutcome> {
     return { push, pulledRows, error: message, signIn, noDevice: false };
   }
   await pruneSynced();
-  return { push, pulledRows, error: null, signIn: false, noDevice: false };
+  const history = await syncHistory(userId, device.branchId);
+  return { push, pulledRows, error: history.error, signIn: history.signIn, noDevice: false };
+}
+
+/** Met à jour la copie de l'historique de cette personne. Les ventes sont déjà parties à ce stade. */
+async function syncHistory(userId: string, branchId: string): Promise<{ error: string | null; signIn: boolean }> {
+  const profile = await getProfile();
+  // Sans profil à son nom, on ne sait pas à quels droits correspond la copie.
+  if (profile?.userId !== userId) return { error: null, signIn: false };
+  const store = historyStore(userId, branchId, profile.rights ?? '');
+  try {
+    await pullChanges(store, {
+      pull: async (cursor) => {
+        const page = await pullHistory({ branchId, xid: cursor.xid, seq: cursor.seq });
+        if (!page.ok) throw new SyncFailure(page.error, page.signIn);
+        return page.data ?? { after_xid: cursor.xid, after_seq: cursor.seq, count: 0, sales: [], purchases: [], suppliers: [], expense_categories: [], expenses: [], movements: [] };
+      },
+    });
+    await pruneHistory();
+    return { error: null, signIn: false };
+  } catch (error) {
+    if (error instanceof SyncFailure) return { error: error.message, signIn: error.signIn };
+    return { error: isNetworkError(error) ? NO_NETWORK : 'Mise à jour de l’historique impossible pour le moment.', signIn: false };
+  }
 }
 
 export type PrepareResult = { ok: true; device: DeviceInfo; profile: OfflineProfile } | { ok: false; error: string };
