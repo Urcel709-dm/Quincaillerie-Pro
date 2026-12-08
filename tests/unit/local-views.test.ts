@@ -44,8 +44,9 @@ describe('consultation depuis l’appareil', () => {
   });
 
   it('montre la vente en attente une seule fois, puis celle reçue du serveur', () => {
-    const local = { saleId: id(5), opId: 'o1', number: 'KIN-1', createdAt: Date.parse('2026-12-02'), currency: 'USD' as const, total: 3000 };
+    const local = { saleId: id(5), opId: 'o1', number: 'KIN-1', createdAt: Date.parse('2026-12-02'), currency: 'USD' as const, total: 30.5 };
     expect(buildView('sales', data({ ops: [pending], localSales: [local] })).rows).toMatchObject([{ title: 'KIN-1', flag: 'En attente d’envoi' }]);
+    expect(spaces(buildView('sales', data({ ops: [pending], localSales: [local] })).rows[0]!.value)).toBe('30,50 $');
     const both = data({ ops: [pending], localSales: [local], history: { ...data().history, sales: [sale(5, {})] } });
     expect(buildView('sales', both).rows).toHaveLength(1);
   });

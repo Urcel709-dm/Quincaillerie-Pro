@@ -42,7 +42,7 @@ export type LocalData = {
   customers: LocalCustomer[];
   categories: Data[];
   ops: OutboxOp[];
-  /** Ventes faites sur cet appareil par la personne (reçus gardés). */
+  /** Ventes faites sur cet appareil par la personne (reçus gardés). `total` en unités (12,5), pas en centimes. */
   localSales: { saleId: string; opId: string; number: string; createdAt: number; currency: Currency; total: number }[];
   history: Record<HistoryEntity, Data[]>;
 };
@@ -154,7 +154,7 @@ function saleViews(data: LocalData): View {
     .flatMap((sale) => {
       const flag = OP_FLAG[state.get(sale.opId) ?? 'synced'];
       if (!flag || received.has(sale.saleId)) return [];
-      return [row(sale.saleId, sale.number, day(sale.createdAt), formatMoney(BigInt(sale.total), sale.currency), flag)];
+      return [row(sale.saleId, sale.number, day(sale.createdAt), money(sale.total, sale.currency), flag)];
     });
   const sent = latest(data.history.sales, 'sold_at').map((s) => {
     const items = list(s.items).map((item) => text(item.product_name));
