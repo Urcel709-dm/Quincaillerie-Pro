@@ -7,7 +7,6 @@
 import { revalidatePath } from 'next/cache';
 import { rpcMessage } from '@/lib/rpc-errors';
 import { createClient } from '@/lib/supabase/server';
-import { logoDataUrl } from '@/services/company-queries';
 import { shopContext } from '@/services/session';
 import { fieldErrors, type FormState } from '@/validations/auth';
 import { companySchema, LOGO_MAX_BYTES } from '@/validations/company';
@@ -82,11 +81,4 @@ export async function removeLogo(): Promise<FormState> {
   if (error) return { error: rpcMessage(error, 'Impossible pour le moment.') };
   revalidatePath('/', 'layout');
   return { success: 'Logo retiré.' };
-}
-
-/** Le logo d'une facture (chemin figé dans sa copie), prêt pour un PDF ; nul s'il est introuvable. */
-export async function loadLogo(path: string): Promise<string | null> {
-  const shop = await shopContext();
-  if (!shop || typeof path !== 'string') return null;
-  return logoDataUrl(shop.organization.id, path);
 }

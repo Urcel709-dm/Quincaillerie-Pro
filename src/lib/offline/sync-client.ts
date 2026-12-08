@@ -1,7 +1,7 @@
 'use client';
 
 // Colle entre la base locale, le moteur de synchro et les actions serveur.
-// Tout ce qui touche au réseau passe par `src/services/sync.ts`.
+// Tout ce qui touche au réseau passe par `src/lib/offline/api.ts`.
 
 import {
   catalogReady,
@@ -17,10 +17,10 @@ import {
   type DeviceInfo,
   type OfflineProfile,
 } from '@/lib/offline/db';
+import { loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/lib/offline/api';
 import { resolveLogo } from '@/lib/offline/brand';
 import { pullChanges, pushOutbox, type PullPage, type PushReport } from '@/lib/sync/engine';
 import { isNetworkError } from '@/lib/sync/model';
-import { loadOfflineProfile, pullCatalog, pushOperations, registerDevice } from '@/services/sync';
 
 class SyncFailure extends Error {
   constructor(

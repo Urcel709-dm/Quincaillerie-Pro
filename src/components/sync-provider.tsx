@@ -3,6 +3,7 @@
 import { liveQuery } from 'dexie';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getDevice, getProfile, listOutbox, type OfflineProfile } from '@/lib/offline/db';
+import { selectSpace } from '@/lib/offline/space';
 import { prepareDevice, runSync, warmOfflinePage, type PrepareResult } from '@/lib/offline/sync-client';
 import { retryDelayMs, summarize, type Counts, type OutboxOp } from '@/lib/sync/model';
 
@@ -57,18 +58,23 @@ function subscribeOnline(callback: () => void) {
  */
 export function SyncProvider({
   userId: serverUserId,
+  organizationId,
   branchId,
   deviceLabel,
   canSell,
   children,
 }: {
   userId?: string;
+  /** Entreprise de la personne connectée : choisit la base locale. */
+  organizationId?: string;
   /** Boutique à préparer si l'appareil ne l'est pas encore. */
   branchId?: string;
   deviceLabel?: string;
   canSell: boolean;
   children: React.ReactNode;
 }) {
+  // Avant tout effet (les écrans enfants lisent la base avant ce composant). Sans effet si inchangé.
+  if (organizationId && typeof window !== 'undefined') selectSpace(organizationId);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const [ops, setOps] = useState<OutboxOp[]>([]);
   const [profile, setProfile] = useState<OfflineProfile | null>(null);

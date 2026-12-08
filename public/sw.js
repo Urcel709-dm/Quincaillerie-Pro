@@ -30,13 +30,37 @@ self.addEventListener('activate', (event) => {
 
 const cacheable = (response) => response.ok && !response.redirected && response.type === 'basic';
 
+// Garder une copie est un bonus : un stockage plein ne doit pas perdre la réponse.
+async function keep(cacheName, request, response) {
+  if (!cacheable(response)) return;
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+  } catch {
+    // Pas de copie cette fois.
+  }
+}
+
+// Dernier recours, écrit ici : même si le navigateur a vidé le cache, la personne
+// voit une explication et non « ERR_FAILED ».
+async function offlinePage() {
+  const cached = await caches.match(OFFLINE);
+  return (
+    cached ??
+    new Response(
+      '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>Pas de connexion</title><body style="font-family:system-ui;padding:2rem;text-align:center">' +
+        '<h1>Pas de connexion</h1><p>Vérifiez le réseau, puis réessayez.</p>' +
+        '<p><a href="">Réessayer</a></p></body></html>',
+      { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } },
+    )
+  );
+}
+
 async function networkFirst(request, cacheName) {
   try {
     const response = await fetch(request);
-    if (cacheable(response)) {
-      const cache = await caches.open(cacheName);
-      await cache.put(request, response.clone());
-    }
+    await keep(cacheName, request, response);
     return response;
   } catch (error) {
     const cached = await caches.match(request, { ignoreSearch: true });
@@ -49,10 +73,7 @@ async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (cacheable(response)) {
-    const cache = await caches.open(cacheName);
-    await cache.put(request, response.clone());
-  }
+  await keep(cacheName, request, response);
   return response;
 }
 
@@ -68,7 +89,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname === CASH) {
     event.respondWith(
-      networkFirst(request, SHELL).catch(() => caches.match(OFFLINE)),
+      networkFirst(request, SHELL).catch(offlinePage),
     );
     return;
   }
@@ -77,7 +98,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request).catch(async () => {
         const toCash = url.pathname === '/pos' || url.pathname.startsWith('/pos/') || url.pathname === '/sync';
-        return (toCash ? await caches.match(CASH, { ignoreSearch: true }) : undefined) ?? (await caches.match(OFFLINE));
+        return (toCash ? await caches.match(CASH, { ignoreSearch: true }) : undefined) ?? offlinePage();
       }),
     );
     return;

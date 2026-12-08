@@ -52,6 +52,8 @@ describe('modèle de la file', () => {
   it('ne prend que les opérations de la personne connectée, dans l’ordre, par lots de 200', () => {
     const ops = [op(3), op(1), op(2, { userId: 'u2' }), op(4, { state: 'synced' }), op(5, { state: 'conflict' })];
     expect(nextBatch(ops, 'u1').map((o) => o.opId)).toEqual(['op-1', 'op-3']);
+    // Envoi interrompu (application fermée) : l'opération repart.
+    expect(nextBatch([op(7, { state: 'syncing' })], 'u1')).toHaveLength(1);
     const many = Array.from({ length: 250 }, (_, i) => op(i));
     expect(nextBatch(many, 'u1')).toHaveLength(200);
   });

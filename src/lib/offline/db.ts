@@ -23,6 +23,7 @@ import {
   type LocalStock,
   type LocalUnit,
 } from '@/lib/offline/rows';
+import { currentSpace, databaseName, LEGACY_DB } from '@/lib/offline/space';
 import type { Cursor, PullPage, PullStore, SyncStore } from '@/lib/sync/engine';
 import { estimatedStock, type OutboxOp } from '@/lib/sync/model';
 import type { CustomerChoice, SaleProduct } from '@/services/sales';
@@ -65,8 +66,8 @@ class LocalDb extends Dexie {
   localSales!: Table<LocalSaleRecord, string>;
   meta!: Table<MetaRow, string>;
 
-  constructor() {
-    super('quincaillerie-pro');
+  constructor(name: string) {
+    super(name);
     this.version(1).stores({
       products: 'id, barcode, sku',
       productUnits: 'id, productId',
@@ -80,10 +81,55 @@ class LocalDb extends Dexie {
   }
 }
 
-let instance: LocalDb | null = null;
+const instances = new Map<string, LocalDb>();
+
+/** La base de l'entreprise en cours (une base par entreprise). */
 export function localDb(): LocalDb {
-  instance ??= new LocalDb();
-  return instance;
+  const organizationId = currentSpace();
+  const name = databaseName(organizationId);
+  let db = instances.get(name);
+  if (!db) {
+    db = new LocalDb(name);
+    // Dexie fait attendre toute lecture ou écriture jusqu'à la fin de la reprise.
+    if (organizationId) db.on('ready', (opened) => adoptLegacy(opened as LocalDb, organizationId));
+    instances.set(name, db);
+  }
+  return db;
+}
+
+/** Pour les tests : referme les bases ouvertes. */
+export function closeLocalDbs(): void {
+  for (const db of instances.values()) db.close();
+  instances.clear();
+}
+
+/**
+ * Reprend, une seule fois, ce que l'ancienne base unique gardait pour cette
+ * entreprise : file d'attente, reçus, appareil et compteur. Le catalogue n'est pas
+ * repris (il pouvait être mélangé) : il est retéléchargé. Rien n'est effacé.
+ */
+async function adoptLegacy(target: LocalDb, organizationId: string): Promise<void> {
+  const meta = target.table<MetaRow, string>('meta');
+  if (await meta.get('adopted')) return;
+  if (!(await Dexie.exists(LEGACY_DB))) return;
+  const legacy = new LocalDb(LEGACY_DB);
+  try {
+    const profile = (await legacy.meta.get('profile'))?.value as OfflineProfile | undefined;
+    if (profile?.organizationId !== organizationId) return;
+    const [ops, sales, kept] = await Promise.all([
+      legacy.outbox.toArray(),
+      legacy.localSales.toArray(),
+      legacy.meta.bulkGet(['profile', 'device', 'counter']),
+    ]);
+    await target.transaction('rw', ['outbox', 'localSales', 'meta'], async () => {
+      await target.table('outbox').bulkPut(ops);
+      await target.table('localSales').bulkPut(sales);
+      await meta.bulkPut(kept.filter((row): row is MetaRow => row !== undefined));
+      await meta.put({ key: 'adopted', value: true });
+    });
+  } finally {
+    legacy.close();
+  }
 }
 
 /** Demande au navigateur de ne pas effacer la base locale quand l'espace manque. */

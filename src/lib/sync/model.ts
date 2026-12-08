@@ -56,10 +56,14 @@ export function retryDelayMs(attempts: number): number {
   return Math.min(5_000 * 2 ** Math.max(0, attempts - 1), 300_000);
 }
 
-/** Opérations à envoyer pour cet utilisateur, dans l'ordre de création, 200 au plus. */
+/**
+ * Opérations à envoyer pour cet utilisateur, dans l'ordre de création, 200 au plus.
+ * « syncing » compris : un envoi interrompu (application fermée) doit repartir. Le
+ * serveur reconnaît l'identifiant, rien n'est compté deux fois.
+ */
 export function nextBatch(ops: readonly OutboxOp[], userId: string, max = MAX_BATCH): OutboxOp[] {
   return ops
-    .filter((op) => op.userId === userId && op.state === 'pending')
+    .filter((op) => op.userId === userId && (op.state === 'pending' || op.state === 'syncing'))
     .sort((a, b) => a.createdAt - b.createdAt)
     .slice(0, max);
 }

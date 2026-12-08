@@ -10,6 +10,8 @@ const isPublic = (pathname: string) =>
 export type RouteDecision = { redirect: string; next?: string } | null;
 
 export function routeAccess(pathname: string, authenticated: boolean): RouteDecision {
+  // La synchronisation répond elle-même « session expirée » : une redirection serait illisible.
+  if (pathname.startsWith('/api/sync/')) return null;
   if (pathname === '/') return authenticated ? { redirect: '/dashboard' } : null;
   if (authenticated) {
     // Déjà connecté : inutile de revoir les écrans de connexion.

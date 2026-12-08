@@ -18,6 +18,11 @@ session et chargé le catalogue.
 
 ## 3.2 Base locale (Dexie)
 
+Une base **par entreprise** (`quincaillerie-pro:<entreprise>`). L’ancienne base unique
+n’est jamais effacée : sa file, ses reçus, l’appareil et le compteur sont repris une
+fois par son entreprise ; son catalogue est retéléchargé. La synchronisation passe par
+des adresses fixes (`/api/sync/…`) qui vérifient l’origine et la session.
+
 | Magasin | Contenu |
 | --- | --- |
 | `products`, `categories`, `productUnits`, `branchProducts`, `customers`, `exchangeRates` | copie de la boutique active, alimentée par `sync_pull` |

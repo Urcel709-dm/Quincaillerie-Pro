@@ -12,6 +12,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <SyncProvider
       userId={access.user.id}
+      organizationId={organization.id}
       branchId={organization.branches[0]?.id}
       canSell={organization.permissions.includes('sales.create')}
       deviceLabel={(access.user.full_name || 'Appareil').slice(0, 80)}
