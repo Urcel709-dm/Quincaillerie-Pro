@@ -26,6 +26,10 @@ export type PdfSection = {
   totals?: string[][];
   /** Texte affiché quand il n'y a aucune ligne. */
   empty?: string;
+  /** Petit bloc sans en-tête, calé à droite : les totaux d'une facture. */
+  summary?: boolean;
+  /** Lignes à mettre en évidence (indices dans `rows`). */
+  strong?: number[];
 };
 
 export type PdfSpec = {
@@ -39,11 +43,12 @@ export type PdfSpec = {
   sections: PdfSection[];
   notes?: string[];
   landscape?: boolean;
+  /** Mise en page serrée (facture) : petit logo, lignes rapprochées. */
+  compact?: boolean;
   generatedAt: Date;
   timeZone?: string;
 };
 
-const MARGIN = 14;
 const STEEL: [number, number, number] = [31, 58, 82];
 
 const SPECIAL: Record<string, string> = {
@@ -91,6 +96,8 @@ const lastTableEnd = (doc: jsPDF) => (doc as unknown as { lastAutoTable?: { fina
 
 export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: spec.landscape ? 'landscape' : 'portrait', compress });
+  const compact = spec.compact === true;
+  const MARGIN = compact ? 12 : 14;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
   const right = width - MARGIN;
@@ -108,20 +115,20 @@ export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
   // Logo à gauche, coordonnées à sa droite. Un logo illisible n'empêche pas le document.
   let textX = MARGIN;
   let logoBottom = 0;
-  const logo = drawLogo(doc, company.logo, MARGIN, MARGIN, 38, 20);
+  const logo = drawLogo(doc, company.logo, MARGIN, MARGIN, compact ? 18 : 38, compact ? 14 : 20);
   if (logo) {
     textX = MARGIN + logo.width + 4;
     logoBottom = MARGIN + logo.height;
   }
-  const block = (text: string | null | undefined, size = 9, bold = false) => {
+  const block = (text: string | null | undefined, size = compact ? 8 : 9, bold = false) => {
     if (!text) return;
     doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size);
     for (const line of doc.splitTextToSize(pdfText(text), half - (textX - MARGIN)) as string[]) {
       doc.text(line, textX, left);
-      left += size * 0.45;
+      left += size * (compact ? 0.4 : 0.45);
     }
   };
-  block(company.name, 14, true);
+  block(company.name, compact ? 12 : 14, true);
   if (company.legalName !== company.name) block(company.legalName);
   block(spec.branch);
   block(company.address);
@@ -131,18 +138,22 @@ export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
 
   let top = MARGIN + 5;
   doc.setTextColor(...STEEL);
-  write(spec.title, right, top, 15, true, 'right');
+  write(spec.title, right, top, compact ? 14 : 15, true, 'right');
   doc.setTextColor(0);
-  top += 7;
+  top += compact ? 5.5 : 7;
   for (const [label, value] of spec.meta ?? []) {
-    doc.setFont('helvetica', 'normal').setFontSize(9);
+    doc.setFont('helvetica', 'normal').setFontSize(compact ? 8.5 : 9);
     for (const line of doc.splitTextToSize(pdfText(`${label} : ${value}`), half) as string[]) {
       doc.text(line, right, top, { align: 'right' });
-      top += 4.2;
+      top += compact ? 3.7 : 4.2;
     }
   }
 
-  let y = Math.max(left, top, logoBottom) + 3;
+  let y = Math.max(left, top, logoBottom) + (compact ? 0 : 3);
+  if (compact) {
+    doc.setDrawColor(...STEEL).setLineWidth(0.6).line(MARGIN, y, right, y);
+    y += 3;
+  }
   if (spec.banner) {
     doc.setTextColor(168, 50, 42);
     write(`*** ${spec.banner} ***`, MARGIN, y + 2, 12, true);
@@ -163,20 +174,26 @@ export function renderPdf(spec: PdfSpec, { compress = true } = {}): jsPDF {
       cells.map((cell, i) => ({ content: pdfText(cell), styles: { halign: section.columns[i]?.align ?? 'left' } as const }));
     autoTable(doc, {
       startY: y,
-      margin: { left: MARGIN, right: MARGIN, bottom: 16 },
-      head: [align(section.columns.map((c) => c.header))],
+      margin: { left: section.summary ? right - 85 : MARGIN, right: MARGIN, bottom: 16 },
+      head: section.summary ? undefined : [align(section.columns.map((c) => c.header))],
       body: section.rows.length > 0
         ? section.rows.map(align)
         : [[{ content: pdfText(section.empty ?? 'Aucune ligne pour cette période.'), colSpan: section.columns.length }]],
       foot: section.totals?.map(align),
       showFoot: 'lastPage',
-      theme: 'grid',
+      theme: section.summary ? 'plain' : compact ? 'striped' : 'grid',
       rowPageBreak: 'avoid',
-      styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, lineColor: [211, 219, 227], textColor: [23, 34, 45] },
+      styles: { font: 'helvetica', fontSize: compact ? 8.5 : 9, cellPadding: compact ? 1.2 : 1.8, lineColor: [211, 219, 227], textColor: [23, 34, 45] },
+      didParseCell: (data) => {
+        if (data.section !== 'body' || !section.strong?.includes(data.row.index)) return;
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fontSize = 10.5;
+        data.cell.styles.fillColor = [233, 237, 242];
+      },
       headStyles: { fillColor: STEEL, textColor: 255, fontStyle: 'bold' },
       footStyles: { fillColor: [233, 237, 242], textColor: [23, 34, 45], fontStyle: 'bold' },
     });
-    y = (lastTableEnd(doc) ?? y) + 6;
+    y = (lastTableEnd(doc) ?? y) + (compact ? 3 : 6);
   }
 
   for (const note of spec.notes ?? []) {

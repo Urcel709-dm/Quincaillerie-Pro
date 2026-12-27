@@ -184,8 +184,8 @@ export function layoutReceipt(receipt: Receipt, { columns, banner, timeZone }: R
     const label = p.kind === 'payment' ? METHODS[p.method] : p.kind === 'change' ? 'Monnaie rendue' : 'Remboursement';
     pair(`${label} ${symbol(p.currency)}`, amount(p.amount, p.currency));
   }
-  // Le taux n'a de sens que si une autre devise est intervenue.
-  if (receipt.cdf_per_usd && receipt.payments.some((p) => p.currency !== sale)) {
+  // Le taux du jour de la vente, même payée dans sa devise.
+  if (receipt.cdf_per_usd) {
     left(`Taux : 1 $ = ${amount(receipt.cdf_per_usd, 'CDF')} FC`);
   }
   if (receipt.balance > 0) pair(`RESTE À PAYER ${symbol(sale)}`, amount(receipt.balance, sale), { bold: true });

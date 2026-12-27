@@ -44,7 +44,9 @@ describe('mise en page du reçu', () => {
     expect(out).toContain('RESTE À PAYER FC');
     expect(out).toContain('Client : Chantier Kasa');
     expect(out).toContain('N° provisoire A1-0012');
-    expect(out).not.toContain('Taux');
+    // Le taux figure toujours, même sans paiement dans une autre devise.
+    expect(out).toContain('Taux : 1 $ = 2 850 FC');
+    expect(text({ ...credit, cdf_per_usd: null }, 32)).not.toContain('Taux');
   });
 
   it('retire les commandes d’imprimante glissées dans un nom', () => {

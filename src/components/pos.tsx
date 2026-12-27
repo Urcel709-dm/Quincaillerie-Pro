@@ -133,7 +133,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
   const backend = adapter ?? serverAdapter;
   const offlineMode = adapter !== undefined;
   const rate = rateFrom(rateText);
-  const [currency, setCurrency] = useState<Currency>('CDF');
+  const [currency, setCurrency] = useState<Currency>('USD');
   const [lines, setLines] = useState<Line[]>([]);
   const [discountText, setDiscountText] = useState('');
   const [customer, setCustomer] = useState<CustomerChoice | null>(null);
@@ -263,6 +263,7 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
 
   // --- actions -----------------------------------------------------------------
   function reset() {
+    setCurrency('USD');
     setLines([]);
     setPayments([]);
     setDiscountText('');
@@ -464,8 +465,8 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
               onChange={(event) => setCurrency(event.target.value as Currency)}
               className={input}
             >
-              <option value="CDF">CDF (franc)</option>
               <option value="USD">USD (dollar)</option>
+              <option value="CDF">CDF (franc)</option>
             </select>
           </div>
         </div>
@@ -517,8 +518,12 @@ export function Pos({ branchId, rate: rateText, canPay, canOverride, canDiscount
         </div>
       </Card>
 
-      <Card className="space-y-3">
-        <h2 className="font-bold">Panier</h2>
+      {/* Bandeau et cadre orange : le panier se repère d'un coup d'œil parmi les autres blocs. */}
+      <Card className="space-y-3 border-2 border-primary">
+        <div className="-mx-5 -mt-5 flex items-center justify-between gap-2 rounded-t-[10px] bg-primary px-5 py-2 text-primary-foreground">
+          <h2 className="font-bold">Panier</h2>
+          <span className="text-sm font-semibold">{lines.length} article{lines.length > 1 ? 's' : ''} · {money(total, currency)}</span>
+        </div>
         {lines.length === 0 ? (
           <p className="text-sm text-muted-foreground">Le panier est vide. Cherchez un produit ci-dessus.</p>
         ) : (

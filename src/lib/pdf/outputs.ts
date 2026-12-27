@@ -52,10 +52,14 @@ export function invoiceDocument(
     meta.push(['Client', [receipt.customer.name, receipt.customer.phone].filter(Boolean).join(' - ')]);
   }
 
+  // Le taux du jour de la vente figure toujours, même payé dans la devise de la facture.
+  if (receipt.cdf_per_usd) meta.push(['Taux', `1 $ = ${money(receipt.cdf_per_usd, 'CDF')}`]);
+
   const summary: string[][] = [];
   if (receipt.discount > 0) {
     summary.push(['Sous-total', money(receipt.subtotal, sale)], ['Remise', money(-receipt.discount, sale)]);
   }
+  const totalRow = summary.length;
   summary.push([`TOTAL ${symbol(sale)}`, money(receipt.total, sale)]);
   for (const p of receipt.payments) {
     const label = p.kind === 'payment' ? `Reçu - ${METHODS[p.method]}`
@@ -65,13 +69,12 @@ export function invoiceDocument(
   summary.push(['Reste à payer', money(receipt.balance, sale)]);
 
   const notes: string[] = [];
-  if (receipt.cdf_per_usd && receipt.payments.some((p) => p.currency !== sale)) {
-    notes.push(`Taux de change appliqué : 1 $ = ${money(receipt.cdf_per_usd, 'CDF')}`);
-  }
   if (company.footer) notes.push(...company.footer.split('\n'));
 
+  const discounted = receipt.lines.some((l) => l.discount > 0);
   return {
     ...context,
+    compact: true,
     title: 'FACTURE',
     company: {
       name: company.name, legalName: company.legal_name, address: receipt.branch.address ?? company.address,
@@ -83,11 +86,12 @@ export function invoiceDocument(
     meta,
     sections: [
       {
-        columns: [col('Désignation'), num('Qté'), col('Unité'), num('Prix unitaire'), num('Remise'), num('Total')],
-        rows: receipt.lines.map((l) => [l.name, quantity(l.quantity), l.unit, money(l.unit_price, sale),
-          l.discount > 0 ? money(l.discount, sale) : '', money(l.total, sale)]),
+        // La colonne « Remise » ne prend de la place que si une ligne en porte une.
+        columns: [col('Désignation'), num('Qté'), num('Prix unitaire'), ...(discounted ? [num('Remise')] : []), num('Total')],
+        rows: receipt.lines.map((l) => [l.name, `${quantity(l.quantity)} ${l.unit}`, money(l.unit_price, sale),
+          ...(discounted ? [l.discount > 0 ? money(l.discount, sale) : ''] : []), money(l.total, sale)]),
       },
-      { columns: [col('Règlement'), num('Montant')], rows: summary },
+      { columns: [col('Règlement'), num('Montant')], rows: summary, summary: true, strong: [totalRow] },
     ],
     notes,
   };

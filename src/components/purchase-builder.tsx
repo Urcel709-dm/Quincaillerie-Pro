@@ -26,7 +26,7 @@ export function PurchaseBuilder({
   suppliers: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState(createPurchase, initial);
-  const [currency, setCurrency] = useState<'CDF' | 'USD'>('CDF');
+  const [currency, setCurrency] = useState<'CDF' | 'USD'>('USD');
   const [lines, setLines] = useState<Line[]>([]);
 
   const add = (product: PickedProduct) =>
@@ -60,8 +60,8 @@ export function PurchaseBuilder({
             ))}
           </Select>
           <Select id="currency" label="Devise de l’achat" value={currency} onChange={(event) => setCurrency(event.target.value as 'CDF' | 'USD')} error={state.fields?.currency}>
-            <option value="CDF">CDF</option>
             <option value="USD">USD</option>
+            <option value="CDF">CDF</option>
           </Select>
           <Select id="status" label="État" defaultValue={state.values?.status ?? 'ordered'}>
             <option value="ordered">Commandé</option>

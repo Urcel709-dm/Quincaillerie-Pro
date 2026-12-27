@@ -18,7 +18,7 @@ export function ticketPdf(
   const printable = width === 58 ? 48 : 72;
   const size = printable / columns / 0.6; // en millimètres
   const step = size * 1.3;
-  const logoHeight = logo ? 18 : 0;
+  const logoHeight = logo ? 11 : 0;
   const height = Math.max(width + 1, lines.length * step + 10 + (logo ? logoHeight + 3 : 0));
   const doc = new jsPDF({ unit: 'mm', format: [width, height], orientation: 'portrait', compress });
   const margin = (width - printable) / 2;
@@ -26,7 +26,7 @@ export function ticketPdf(
   let y = 5 + size;
   // Logo centré en tête du ticket.
   if (logo) {
-    const maxWidth = Math.min(printable, 40);
+    const maxWidth = Math.min(printable, 24);
     const drawn = drawLogo(doc, logo, (width - maxWidth) / 2, 4, maxWidth, logoHeight, true);
     if (drawn) {
       // Recentre selon la largeur réellement occupée.

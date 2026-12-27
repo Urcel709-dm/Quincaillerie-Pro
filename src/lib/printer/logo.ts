@@ -10,7 +10,7 @@ export type Raster = {
 
 /** Dimensions maximales du logo, en points, selon le papier (58 mm : 384 points utiles, 80 mm : 576). */
 export function logoBox(paperWidth: 58 | 80): { width: number; height: number } {
-  return paperWidth === 58 ? { width: 192, height: 96 } : { width: 288, height: 112 };
+  return paperWidth === 58 ? { width: 128, height: 64 } : { width: 192, height: 72 };
 }
 
 /**
