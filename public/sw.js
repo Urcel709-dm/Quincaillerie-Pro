@@ -7,15 +7,19 @@
 //  - /_next/static/ : fichiers à empreinte, donc cache d'abord ;
 //  - /offline-pos et /local : même page pour tout le monde, réseau d'abord puis copie ;
 //  - les autres pages ne sont jamais gardées : sans réseau, /pos et /sync mènent à
-//    la caisse hors ligne, les écrans de consultation à /local, le reste à la page
-//    « hors connexion ».
+//    la caisse hors ligne, les écrans de consultation et l'ouverture de l'application
+//    (« / », /dashboard) à /local, le reste à la page « hors connexion » ;
+//  - un réseau qui ne répond pas n'est pas attendu plus de 8 s quand une copie existe.
 const SHELL = 'qp-shell-v2';
 const STATIC = 'qp-static-v2';
 const OFFLINE = '/offline.html';
 const CASH = '/offline-pos';
 const LOCAL = '/local';
 const LISTS = ['/products', '/inventory', '/customers', '/sales', '/credits', '/suppliers', '/purchases', '/expenses'];
+// L'icône de l'application ouvre « / » : sans réseau, la consultation (qui mène à la caisse).
+const START = ['/', '/dashboard'];
 const FILES = [OFFLINE, '/icons/icon-192.png'];
+const SLOW = 8000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(FILES)));
@@ -60,16 +64,23 @@ async function offlinePage() {
   );
 }
 
+// Sans copie, on attend le réseau aussi longtemps que le navigateur : rien d'autre à montrer.
+function fetchOr(request, copy) {
+  if (!copy) return fetch(request);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(copy), SLOW);
+    fetch(request).then(
+      (response) => { clearTimeout(timer); resolve(response); },
+      () => { clearTimeout(timer); resolve(copy); },
+    );
+  });
+}
+
 async function networkFirst(request, cacheName) {
-  try {
-    const response = await fetch(request);
-    await keep(cacheName, request, response);
-    return response;
-  } catch (error) {
-    const cached = await caches.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    throw error;
-  }
+  const cached = await caches.match(request, { ignoreSearch: true });
+  const response = await fetchOr(request, cached);
+  if (response !== cached) await keep(cacheName, request, response);
+  return response;
 }
 
 async function cacheFirst(request, cacheName) {
@@ -98,12 +109,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
+    const toCash = url.pathname === '/pos' || url.pathname.startsWith('/pos/') || url.pathname === '/sync';
+    const copy = toCash ? CASH : LISTS.includes(url.pathname) || START.includes(url.pathname) ? LOCAL : null;
     event.respondWith(
-      fetch(request).catch(async () => {
-        const toCash = url.pathname === '/pos' || url.pathname.startsWith('/pos/') || url.pathname === '/sync';
-        const copy = toCash ? CASH : LISTS.includes(url.pathname) ? LOCAL : null;
-        return (copy ? await caches.match(copy, { ignoreSearch: true }) : undefined) ?? offlinePage();
-      }),
+      (async () => fetchOr(request, copy ? await caches.match(copy, { ignoreSearch: true }) : undefined))().catch(offlinePage),
     );
     return;
   }

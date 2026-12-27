@@ -75,6 +75,12 @@ avec le nombre d’opérations en attente, en échec, et l’heure de la derniè
 - **Copie de secours** : export JSON des opérations en attente et de leurs reçus. Il n’est
   pas réimportable.
 
+### Démarrage
+
+Lancée sans réseau (« / » ou « /dashboard »), l’application ouvre la consultation locale,
+qui mène à la caisse. Quand une copie existe, un réseau qui ne répond pas n’est attendu
+que 8 secondes.
+
 ### Décisions du responsable
 
 À chaque synchronisation, l’appareil redemande l’état de ses opérations en conflit ou

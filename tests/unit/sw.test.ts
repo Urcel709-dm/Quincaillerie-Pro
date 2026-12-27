@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SECTIONS } from '@/lib/offline/views';
 import { routeAccess } from '@/lib/route-access';
 import { sameOrigin } from '@/lib/same-origin';
@@ -7,7 +7,7 @@ import { sameOrigin } from '@/lib/same-origin';
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 
 /** Charge le service worker avec un cache et un réseau simulés ; renvoie la réponse à une navigation. */
-async function navigate(path: string, { cached = {} as Record<string, string>, online = false, full = false } = {}) {
+async function navigate(path: string, { cached = {} as Record<string, string>, online = false, full = false, hanging = false } = {}) {
   let onFetch: (event: unknown) => void = () => {};
   const self = { location: { origin: 'https://qp.test' }, addEventListener: (name: string, fn: never) => { if (name === 'fetch') onFetch = fn; } };
   const caches = {
@@ -18,6 +18,7 @@ async function navigate(path: string, { cached = {} as Record<string, string>, o
     open: async () => ({ put: async () => { if (full) throw new Error('QuotaExceededError'); } }),
   };
   const fetch = async () => {
+    if (hanging) await new Promise(() => {});
     if (!online) throw new TypeError('Failed to fetch');
     return Object.defineProperty(new Response('réseau'), 'type', { value: 'basic' });
   };
@@ -45,6 +46,25 @@ describe('service worker sans réseau', () => {
     const cached = { '/local': 'consultation' };
     for (const section of SECTIONS) expect((await navigate(`/${section.id}`, { cached })).text, section.id).toBe('consultation');
     expect((await navigate('/products/new', { cached })).status).toBe(503);
+  });
+
+  it('ouvre la consultation quand l’application est lancée sans réseau', async () => {
+    for (const path of ['/', '/dashboard']) {
+      expect((await navigate(path, { cached: { '/local': 'consultation' } })).text, path).toBe('consultation');
+    }
+  });
+
+  it('n’attend pas indéfiniment un réseau qui ne répond pas quand une copie existe', async () => {
+    vi.useFakeTimers();
+    try {
+      for (const [path, copy] of [['/', '/local'], ['/pos', '/offline-pos'], ['/offline-pos', '/offline-pos']] as const) {
+        const answer = navigate(path, { cached: { [copy]: 'copie' }, hanging: true });
+        await vi.advanceTimersByTimeAsync(8000);
+        expect((await answer).text, path).toBe('copie');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('rend la réponse du réseau même si le stockage est plein', async () => {
